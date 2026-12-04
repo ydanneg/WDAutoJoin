@@ -16,11 +16,15 @@ After three consecutive available frames, it clicks the emblem once and stops.
 When the cards disappear, clicking pauses and the banner shows a countdown.
 Monitoring resumes if the cards return within ten seconds; it stops if they
 remain absent for ten continuous seconds. Each return resets that timeout
-and requires three fresh available frames before clicking. It also stops
-when the game loses focus or the window changes size.
+and requires three fresh available frames before clicking. Opening the Windows
+menu, showing the desktop, minimizing, or switching to another app pauses waiting
+and hides the banner. The selected card is remembered without a timeout while
+paused; no clicks are sent until you return to the game. Returning requires
+three fresh available frames and gives missing cards a new ten-second timeout.
+Monitoring stops if the game window closes or changes size.
 **Ctrl+Alt+F10** or the tray's Stop item stops it manually.
 Select a card again to restart. The tray settings let you change the modifier
-and stop shortcut. Keep the game visible and active while waiting.
+and stop shortcut. Keep the game visible and active for automatic clicking.
 
 Detection expects the three faction cards shown side by side, in blue, red,
 green order. It scales with their spacing and does not rely on fixed screen
@@ -30,14 +34,10 @@ capture or the status banner does not work in exclusive fullscreen. A
 selection click is still delivered to the game, so an already available card
 may be selected by that initial click.
 
-The older F7/F8/F9 pixel calibration shortcuts remain available as a manual
-fallback. `WardogsClicker.ahk` is a separate legacy implementation and does not
-include automatic card detection.
-
 ## Build on your Windows PC
 
 Install Python 3.12 with its launcher, then run `build.bat` from this folder.
-The script installs `requirements.txt` and PyInstaller, then creates
+The script installs dependencies from `requirements.txt`, including PyInstaller, then creates
 `dist\WardogsClicker.exe`. Close any previously running clicker before starting
 the rebuilt executable. Settings and logs are in `%APPDATA%\WardogsClicker`.
 

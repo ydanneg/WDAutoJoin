@@ -117,8 +117,11 @@ def emblem_signal(image, box, team):
 
 
 class CardWatch:
-    def __init__(self, point, hwnd, team, layout, image):
-        self.point, self.hwnd, self.team = point, hwnd, team
+    def __init__(self, hwnd, team, layout, image):
+        self.hwnd, self.team = hwnd, team
+        self.window_size = image.size
+        l, t, r, b = layout.emblems[team]
+        self.click_position = ((l + r) // 2, (t + b) // 2)
         self.capture_box = (layout.cards[0][0], layout.cards[0][1],
                             layout.cards[2][2], layout.cards[2][3])
         left, top, _, _ = self.capture_box
@@ -128,8 +131,17 @@ class CardWatch:
         self.matches = 0
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT
+        self.paused = False
+
+    def pause(self):
+        """Keep the selection while discarding frames captured before focus loss."""
+        self.paused = True
+        self.matches = 0
+        self.missing_since = None
+        self.remaining = DISAPPEAR_TIMEOUT
 
     def observe(self, image, now=None):
+        self.paused = False
         now = monotonic() if now is None else now
         signals = [emblem_signal(image, box, i) for i, box in enumerate(self.emblems)]
         if any(count < max(8, expected * .4) or count > expected * 2.2

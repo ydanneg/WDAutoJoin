@@ -1,10 +1,11 @@
 import unittest
-from types import SimpleNamespace
 
 from PIL import Image, ImageDraw
 
 from card_detection import CardWatch, detect_cards
-from wardogs_clicker import BRIGHT, DIM
+from wardogs_clicker import BRIGHT
+
+DIM = ((21, 52, 74), (71, 23, 17), (11, 53, 27))
 
 
 def dialog(scale=1, origin=(791, 504), levels=None, hover=None):
@@ -80,8 +81,19 @@ class DetectionTests(unittest.TestCase):
         image, boxes = dialog()
         l, t, r, b = boxes[team]
         layout = detect_cards(image, ((l + r) // 2, (t + b) // 2))
-        watch = CardWatch(SimpleNamespace(), 1, team, layout, image)
+        watch = CardWatch(1, team, layout, image)
         return watch, image
+
+    def test_watch_uses_selected_emblem_center_and_captured_window_size(self):
+        for scale in (.5, 1, 1.5):
+            image, boxes = dialog(scale)
+            for team, (l, t, r, b) in enumerate(boxes):
+                with self.subTest(scale=scale, team=team):
+                    layout = detect_cards(image, (l + 8, b - 8))
+                    watch = CardWatch(1, team, layout, image)
+                    el, et, er, eb = layout.emblems[team]
+                    self.assertEqual(watch.click_position, ((el + er) // 2, (et + eb) // 2))
+                    self.assertEqual(watch.window_size, image.size)
 
     def test_waits_indefinitely_when_dim_then_requires_three_bright_frames(self):
         for team in range(3):
@@ -134,6 +146,32 @@ class DetectionTests(unittest.TestCase):
         ImageDraw.Draw(image).rectangle((1180, 545, 1190, 555), fill='white')
         crop = image.crop(watch.capture_box)
         self.assertEqual([watch.observe(crop) for _ in range(3)], ['wait', 'wait', 'click'])
+
+    def test_focus_pause_keeps_selection_and_requires_fresh_bright_frames(self):
+        watch, _ = self.make_watch(2)
+        bright, _ = dialog(levels=BRIGHT)
+        crop = bright.crop(watch.capture_box)
+        self.assertEqual(watch.observe(crop, now=100), 'wait')
+        self.assertEqual(watch.observe(crop, now=101), 'wait')
+        watch.pause()
+        self.assertTrue(watch.paused)
+        self.assertEqual(watch.team, 2)
+        self.assertEqual(watch.hwnd, 1)
+        self.assertEqual([watch.observe(crop, now=now) for now in (1000, 1001, 1002)],
+                         ['wait', 'wait', 'click'])
+        self.assertFalse(watch.paused)
+
+    def test_focus_pause_resets_missing_card_timeout(self):
+        watch, image = self.make_watch(2)
+        blank = Image.new('RGB', image.crop(watch.capture_box).size, 'black')
+        self.assertEqual(watch.observe(blank, now=100), 'wait')
+        self.assertEqual(watch.observe(blank, now=109), 'wait')
+        watch.pause()
+        self.assertIsNone(watch.missing_since)
+        self.assertEqual(watch.remaining, 10)
+        self.assertEqual(watch.observe(blank, now=1000), 'wait')
+        self.assertEqual(watch.observe(blank, now=1009.99), 'wait')
+        self.assertEqual(watch.observe(blank, now=1010), 'stop')
 
 
 if __name__ == '__main__':
