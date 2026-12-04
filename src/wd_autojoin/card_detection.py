@@ -4,9 +4,12 @@ from itertools import product
 from statistics import median
 from time import monotonic
 
-DISAPPEAR_TIMEOUT = 10.0
-AVAILABLE_LEVELS = (150, 156, 132)
-RETRY_DELAY = 0.25
+from .build_config import (
+    AVAILABLE_FRAMES,
+    AVAILABLE_LEVELS,
+    DISAPPEAR_TIMEOUT_SECONDS,
+    RETRY_DELAY_MS,
+)
 
 
 def color_team(rgb):
@@ -137,13 +140,13 @@ class CardWatch:
         self.initial_available = signals[team][0] >= AVAILABLE_LEVELS[team]
         self.matches = 0
         self.missing_since = None
-        self.remaining = DISAPPEAR_TIMEOUT
+        self.remaining = DISAPPEAR_TIMEOUT_SECONDS
         self.paused = False
         self.retry_at = 0.0
 
     @property
     def ready(self):
-        return self.initial_available or self.matches >= 3
+        return self.initial_available or self.matches >= AVAILABLE_FRAMES
 
     def pause(self):
         """Keep the selection while discarding frames captured before focus loss."""
@@ -151,14 +154,14 @@ class CardWatch:
         self.initial_available = False
         self.matches = 0
         self.missing_since = None
-        self.remaining = DISAPPEAR_TIMEOUT
+        self.remaining = DISAPPEAR_TIMEOUT_SECONDS
 
     def clicked(self, now=None):
         """Keep watching after an attempt; retry only after fresh confirmation."""
         now = monotonic() if now is None else now
         self.initial_available = False
         self.matches = 0
-        self.retry_at = now + RETRY_DELAY
+        self.retry_at = now + RETRY_DELAY_MS / 1000
 
     def observe(self, image, now=None):
         self.paused = False
@@ -170,10 +173,10 @@ class CardWatch:
             self.matches = 0
             if self.missing_since is None:
                 self.missing_since = now
-            self.remaining = max(0.0, DISAPPEAR_TIMEOUT - (now - self.missing_since))
+            self.remaining = max(0.0, DISAPPEAR_TIMEOUT_SECONDS - (now - self.missing_since))
             return 'stop' if self.remaining <= 0 else 'wait'
         self.missing_since = None
-        self.remaining = DISAPPEAR_TIMEOUT
+        self.remaining = DISAPPEAR_TIMEOUT_SECONDS
         # A dim emblem remains recognizable: no exact RGB match or bright
         # calibration is required. Ignore transitional brightness for clicking.
         available = signals[self.team][0] >= AVAILABLE_LEVELS[self.team]
@@ -181,5 +184,5 @@ class CardWatch:
             self.initial_available = False
         self.matches = self.matches + 1 if available and now >= self.retry_at else 0
         # A card already available when selected needs only a fresh confirmation.
-        # After a dim/missing frame or focus loss, require the normal three frames.
+        # After a dim/missing frame or focus loss, require all configured frames.
         return 'click' if self.ready else 'wait'

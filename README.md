@@ -65,6 +65,26 @@ The build embeds the version from the current Git tag in the executable's Window
 file and product metadata. Untagged local builds use `0.0.0`. To build a specific
 version locally, run `build.bat v0.0.1`.
 
+### Build-time configuration
+
+Edit `src/wd_autojoin/build_config.py`, then rebuild with `build.bat` or
+`python scripts/build.py`. For example:
+
+```python
+BUTTON_HOLD_MS = 60
+RETRY_DELAY_MS = 250
+POLL_INTERVAL_MS = 20
+```
+
+The same file contains cursor settling times, the command-processing interval,
+the missing-card timeout, availability confirmation count and brightness
+thresholds, banner dimensions, team colors, and shortcut choices. Durations use
+milliseconds except `DISAPPEAR_TIMEOUT_SECONDS`; frame counts and scheduling
+intervals must be positive integers. The values are embedded into the executable,
+so rebuild after every configuration change. Running from Python uses the updated
+values on the next launch. Saved shortcuts and banner positions still take
+precedence over their defaults. The timings described above are the defaults.
+
 ## GitHub releases
 
 Push a version tag such as `v0.0.1` to publish a release:
@@ -90,6 +110,7 @@ build tools:
 src/wd_autojoin/       Application package
     __main__.py       Python module entry point
     app.py            Windows UI, tray, and runtime loop
+    build_config.py   Build-time timing, detection, and UI defaults
     card_detection.py Faction card detection and monitoring
     join_click.py     Non-blocking Windows click handling
 tests/                Unit and regression tests, helpers, and screenshot fixtures

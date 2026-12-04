@@ -6,16 +6,18 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from math import ceil
 
+from .build_config import (
+    BANNER_SIZE,
+    BRIGHT,
+    COMMAND_INTERVAL_MS,
+    DISAPPEAR_TIMEOUT_SECONDS,
+    POLL_INTERVAL_MS,
+    SELECTION_KEYS,
+    STOP_KEYS,
+    TEAMS,
+)
 from .card_detection import CardWatch, detect_cards
 from .join_click import JoinClick, mouse_button_sender
-
-TEAMS = ("Синяя", "Красная", "Зелёная")
-BRIGHT = ((74, 173, 226), (242, 74, 55), (27, 210, 76))
-STOP_KEYS = ("Ctrl+Alt+F10", "Ctrl+Alt+F11", "Ctrl+Alt+F12",
-             "Ctrl+Shift+F11", "Ctrl+Shift+F12")
-SELECTION_KEYS = ("Ctrl+Alt", "Ctrl+Shift", "Alt+Shift")
-BANNER_SIZE = (320, 30)
-POLL_INTERVAL_MS = 20
 
 
 def banner_position(bounds, cards, offset=None):
@@ -352,7 +354,7 @@ def main():
             return
         action = watch.observe(image)
         if action == "stop":
-            stop("Остановлено: карточки не видны уже 10 секунд.")
+            stop(f"Остановлено: карточки не видны уже {DISAPPEAR_TIMEOUT_SECONDS:g} с.")
             return
         if action == "click":
             # Let the selection gesture finish before sending an ordinary click.
@@ -470,7 +472,7 @@ def main():
             except Exception as error:
                 logging.exception("Command failed: %s", name)
                 notify(str(error))
-        root.after(20, process_commands)
+        root.after(COMMAND_INTERVAL_MS, process_commands)
 
     def check_color():
         if watch is not None:
@@ -482,7 +484,7 @@ def main():
         root.after(POLL_INTERVAL_MS, check_color)
 
     try:
-        root.after(20, process_commands)
+        root.after(COMMAND_INTERVAL_MS, process_commands)
         root.after(POLL_INTERVAL_MS, check_color)
         root.mainloop()
     except Exception as error:

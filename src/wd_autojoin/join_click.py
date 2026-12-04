@@ -2,9 +2,7 @@
 import ctypes
 from time import monotonic
 
-MOVE_SETTLE = 0.06
-BUTTON_HOLD = 0.06
-RELEASE_SETTLE = 0.06
+from .build_config import BUTTON_HOLD_MS, MOVE_SETTLE_MS, RELEASE_SETTLE_MS
 
 
 class MouseInput(ctypes.Structure):
@@ -49,7 +47,7 @@ class JoinClick:
         self.previous = self.get_position()
         self.phase = "moving"
         self.move(target)
-        self.deadline = self.clock() + MOVE_SETTLE
+        self.deadline = self.clock() + MOVE_SETTLE_MS / 1000
 
     def advance(self):
         """Return True exactly when a complete press/release was sent."""
@@ -59,11 +57,11 @@ class JoinClick:
         if self.phase == "moving":
             self.button(True)
             self.phase = "pressed"
-            self.deadline = now + BUTTON_HOLD
+            self.deadline = now + BUTTON_HOLD_MS / 1000
         elif self.phase == "pressed":
             self.button(False)
             self.phase = "released"
-            self.deadline = now + RELEASE_SETTLE
+            self.deadline = now + RELEASE_SETTLE_MS / 1000
             return True
         else:
             self.cancel()
