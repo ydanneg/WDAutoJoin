@@ -77,7 +77,7 @@ def main():
     overlay_offset = None
     drag_origin = None
     team = 0
-    attempts = [0] * len(TEAMS)
+    attempts = 0
     stop_shortcut, selection_modifier = STOP_KEYS[0], SELECTION_KEYS[0]
     settings_window = None
 
@@ -254,11 +254,11 @@ def main():
         nonlocal overlay_position
         canvas.itemconfigure(dot, fill="#%02x%02x%02x" % BRIGHT[team])
         if watch.missing_since is not None:
-            status = f"{TEAMS[team]} · нет карточек ({attempts[team]}) · {ceil(watch.remaining)} с"
+            status = f"{TEAMS[team]} · нет карточек ({attempts}) · {ceil(watch.remaining)} с"
         elif watch.ready:
-            status = f"{TEAMS[team]} · доступна ({attempts[team]}) · отпустите клавиши"
+            status = f"{TEAMS[team]} · доступна ({attempts}) · отпустите клавиши"
         else:
-            status = f"{TEAMS[team]} · ожидание ({attempts[team]}) · {stop_shortcut}"
+            status = f"{TEAMS[team]} · ожидание ({attempts}) · {stop_shortcut}"
         canvas.itemconfigure(status_text, text=status)
         # Avoid recreating the native tray icon on every screen sample.
         if overlay_position is None:
@@ -270,7 +270,7 @@ def main():
                 place_banner(indicator)
 
     def select_card(recorded):
-        nonlocal watch, team
+        nonlocal watch, team, attempts
         stop()
         hwnd, bounds, position, image = recorded
         if win32gui.GetForegroundWindow() != hwnd or client(hwnd) != bounds:
@@ -280,6 +280,7 @@ def main():
             raise ValueError("Окно изменилось. Нажмите на карточку ещё раз.")
         team = layout.team_at(*position)
         watch = CardWatch(hwnd, team, layout, image)
+        attempts = 0
         show_watch()
         if watch.ready:
             notify(f"{TEAMS[team]} · карточка доступна. Отпустите клавиши и кнопку мыши для клика.")
@@ -305,7 +306,7 @@ def main():
         tray.title = f"WDAutoJoin · {TEAMS[team]} · пауза: вернитесь в игру"
 
     def tick():
-        nonlocal overlay_position, click_bounds
+        nonlocal overlay_position, click_bounds, attempts
         hwnd = watch.hwnd
         if not win32gui.IsWindow(hwnd):
             stop("Остановлено: окно игры закрыто.")
@@ -334,7 +335,7 @@ def main():
                 show_watch()
                 return
             if click.advance():
-                attempts[team] += 1
+                attempts += 1
                 watch.clicked()
             if not click.active:
                 show_watch()

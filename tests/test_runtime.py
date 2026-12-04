@@ -38,7 +38,7 @@ class RuntimeTests(unittest.TestCase):
             HWND_TOPMOST SWP_NOACTIVATE SWP_SHOWWINDOW VK_LWIN VK_RWIN VK_CONTROL
             VK_MENU VK_SHIFT VK_LBUTTON""".split()
         con = SimpleNamespace(**{name: 1 << i for i, name in enumerate(constants)})
-        api, gui, user32, tk, tray, mouse = (Mock() for _ in range(6))
+        api, gui, user32, tk, tray, mouse, keyboard = (Mock() for _ in range(7))
         root, canvas = Mock(), Mock()
         tk.Tk.return_value, tk.Canvas.return_value = root, canvas
         gui.GetParent.return_value = 123
@@ -83,13 +83,16 @@ class RuntimeTests(unittest.TestCase):
             return next(call.kwargs['text'] for call in reversed(canvas.itemconfigure.call_args_list)
                         if 'text' in call.kwargs)
 
+        def select(point):
+            key_states.update({con.VK_CONTROL: 0x8000, con.VK_MENU: 0x8000})
+            mouse.Listener.call_args.kwargs['on_click'](*point, mouse.Button.left, True)
+            callbacks['process_commands']()
+            key_states.clear()
+
         def scenario():
             self.assertLessEqual(scheduled_delays['check_color'], 20)
             # Start on an unavailable card with the ordinary selection gesture.
-            key_states.update({con.VK_CONTROL: 0x8000, con.VK_MENU: 0x8000})
-            mouse.Listener.call_args.kwargs['on_click'](*selection, mouse.Button.left, True)
-            callbacks['process_commands']()
-            key_states.clear()
+            select(selection)
             self.assertIn('ожидание (0)', banner_text())
             step()
             self.assertEqual(events, [])
@@ -125,6 +128,7 @@ class RuntimeTests(unittest.TestCase):
             for _ in range(30):
                 step()
             self.assertEqual(len(events), 4)
+            self.assertIn('ожидание (2)', banner_text())
             # Returning still needs fresh available frames; cancel a held click on focus loss.
             foreground[0] = 42
             advance_until(lambda: events[-1][1] == 2)
@@ -133,9 +137,22 @@ class RuntimeTests(unittest.TestCase):
             step()
             self.assertEqual(events[-1][1], 4)
             self.assertEqual(position[0], (100, 100))
+            # Both direct reselection and Stop followed by Start reset the count.
+            foreground[0] = 42
+            for stopped in (False, True):
+                if stopped:
+                    next(iter(keyboard.GlobalHotKeys.call_args.args[0].values()))()
+                    callbacks['process_commands']()
+                screen[0] = inactive
+                select(selection)
+                self.assertIn('ожидание (0)', banner_text())
+                previous_events = len(events)
+                screen[0] = available
+                advance_until(lambda: 'ожидание (1)' in banner_text())
+                self.assertEqual(len(events), previous_events + 2)
 
         root.mainloop.side_effect = scenario
-        modules = {'tkinter': tk, 'pynput': SimpleNamespace(keyboard=Mock(), mouse=mouse),
+        modules = {'tkinter': tk, 'pynput': SimpleNamespace(keyboard=keyboard, mouse=mouse),
                    'pystray': tray, 'win32api': api, 'win32gui': gui, 'win32con': con}
         with tempfile.TemporaryDirectory() as temporary, \
                 patch.dict('os.environ', {'APPDATA': temporary}), \

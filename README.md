@@ -12,8 +12,9 @@
    hotkey is needed.
 
 The banner shows the number of automatic join clicks made for the selected team,
-for example **Зелёная · ожидание (3)**. Each team has its own counter, which is kept
-when you stop or select a card again and resets when WDAutoJoin restarts.
+for example **Зелёная · ожидание (3)**. The counter resets to zero whenever you
+select a card to start monitoring again. Pausing while another app has focus
+preserves the current count.
 
 Drag the banner with the left mouse button to place it anywhere on your screens.
 Its position is saved automatically and follows the game window, including after
