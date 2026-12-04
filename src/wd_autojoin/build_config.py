@@ -21,7 +21,6 @@ AVAILABLE_LEVELS = (150, 156, 132)  # Blue, red, green emblem brightness thresho
 
 # Banner, team colors, and shortcut choices.
 BANNER_SIZE = (320, 30)
-TEAMS = ("Синяя", "Красная", "Зелёная")
 BRIGHT = ((74, 173, 226), (242, 74, 55), (27, 210, 76))
 STOP_KEYS = ("Ctrl+Alt+F10", "Ctrl+Alt+F11", "Ctrl+Alt+F12",
              "Ctrl+Shift+F11", "Ctrl+Shift+F12")

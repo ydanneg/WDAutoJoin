@@ -3,6 +3,7 @@ import ctypes
 from time import monotonic
 
 from .build_config import BUTTON_HOLD_MS, MOVE_SETTLE_MS, RELEASE_SETTLE_MS
+from .localization import tr
 
 
 class MouseInput(ctypes.Structure):
@@ -24,7 +25,7 @@ def mouse_button_sender(user32):
     def send(down):
         event = Input(0, MouseInput(0, 0, 0, 0x0002 if down else 0x0004, 0, 0))
         if send_input(1, ctypes.byref(event), ctypes.sizeof(event)) != 1:
-            raise RuntimeError("Windows не приняла клик. Проверьте права запуска игры и WDAutoJoin.")
+            raise RuntimeError(tr("input_rejected"))
 
     return send
 
@@ -43,7 +44,7 @@ class JoinClick:
 
     def start(self, target):
         if self.active:
-            raise RuntimeError("A join click is already in progress")
+            raise RuntimeError(tr("click_in_progress"))
         self.previous = self.get_position()
         self.phase = "moving"
         self.move(target)

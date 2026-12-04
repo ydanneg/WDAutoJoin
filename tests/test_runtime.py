@@ -1,5 +1,6 @@
 """Exercise the real app loop with simulated screens and Windows input."""
 import ctypes
+import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -14,7 +15,10 @@ from tests.helpers import CARD_CENTERS, dialog, load_capture
 
 class RuntimeTests(unittest.TestCase):
     def test_green_becomes_available_clicks_retries_and_restores_banner(self):
-        self.exercise_wait_and_click(dialog()[0], dialog(levels=BRIGHT)[0], (1185, 600))
+        for language in ('en', 'ru'):
+            with self.subTest(language=language):
+                self.exercise_wait_and_click(dialog()[0], dialog(levels=BRIGHT)[0],
+                                             (1185, 600), language=language)
 
     def test_real_screenshot_transitions_send_clicks_only_to_the_selected_card(self):
         for team, inactive, available in (
@@ -26,7 +30,8 @@ class RuntimeTests(unittest.TestCase):
                 self.exercise_wait_and_click(load_capture(inactive), load_capture(available),
                                              CARD_CENTERS[team])
 
-    def exercise_wait_and_click(self, inactive, available, selection):
+    def exercise_wait_and_click(self, inactive, available, selection, language="en"):
+        waiting = {"en": "waiting", "ru": "ожидание"}[language]
         now = [100.0]
         screen = [inactive]
         foreground = [42]
@@ -42,6 +47,10 @@ class RuntimeTests(unittest.TestCase):
         api, gui, user32, tk, tray, mouse, keyboard = (Mock() for _ in range(7))
         root, canvas = Mock(), Mock()
         tk.Tk.return_value, tk.Canvas.return_value = root, canvas
+        stop_choice, selection_choice = Mock(), Mock()
+        tk.ttk.Combobox.side_effect = [stop_choice, selection_choice]
+        stop_choice.get.return_value = 'Ctrl+Alt+F11'
+        selection_choice.current.return_value = 1
         gui.GetParent.return_value = 123
         gui.GetWindowLong.return_value = 0
         gui.GetForegroundWindow.side_effect = lambda: foreground[0]
@@ -93,10 +102,13 @@ class RuntimeTests(unittest.TestCase):
             key_states.clear()
 
         def scenario():
+            expected_menu = {'en': ['Keyboard settings…', 'Stop', 'Exit'],
+                             'ru': ['Настройка клавиш…', 'Остановить', 'Выход']}[language]
+            self.assertEqual([call.args[0] for call in tray.MenuItem.call_args_list], expected_menu)
             self.assertLessEqual(scheduled_delays['check_color'], 20)
             # Start on an unavailable card with the ordinary selection gesture.
             select(selection)
-            self.assertIn('ожидание (0)', banner_text())
+            self.assertIn(f'{waiting} (0)', banner_text())
             step()
             self.assertEqual(events, [])
             screen[0] = available
@@ -115,12 +127,12 @@ class RuntimeTests(unittest.TestCase):
             target = (window_origin[0][0] + selection[0], window_origin[0][1] + selection[1])
             self.assertEqual(events[0][2], target)
             self.assertEqual(position[0], (100, 100))
-            self.assertIn('ожидание (1)', banner_text())
+            self.assertIn(f'{waiting} (1)', banner_text())
             self.assertGreater(len(gui.SetWindowPos.call_args_list), show_call_count)
             self.assertEqual(len(gui.ShowWindow.call_args_list), hide_call_count)
             # A rejected join leaves the dialog up: keep watching and try again.
             advance_until(lambda: '(2)' in banner_text())
-            self.assertIn('ожидание (2)', banner_text())
+            self.assertIn(f'{waiting} (2)', banner_text())
             self.assertEqual([event[1] for event in events], [2, 4, 2, 4])
             self.assertEqual([event[2] for event in events], [target] * 4)
             self.assertGreaterEqual(events[2][0] - events[1][0], .25)
@@ -131,7 +143,7 @@ class RuntimeTests(unittest.TestCase):
             for _ in range(30):
                 step()
             self.assertEqual(len(events), 4)
-            self.assertIn('ожидание (2)', banner_text())
+            self.assertIn(f'{waiting} (2)', banner_text())
             # Returning still needs fresh available frames; cancel a held click on focus loss.
             foreground[0] = 42
             advance_until(lambda: events[-1][1] == 2)
@@ -150,15 +162,30 @@ class RuntimeTests(unittest.TestCase):
                 screen[0] = inactive
                 new_point = (selection[0] + (5 if stopped else -5), selection[1] + 7)
                 select(new_point)
-                self.assertIn('ожидание (0)', banner_text())
+                self.assertIn(f'{waiting} (0)', banner_text())
                 previous_events = len(events)
                 screen[0] = available
-                advance_until(lambda: 'ожидание (1)' in banner_text())
+                advance_until(lambda: f'{waiting} (1)' in banner_text())
                 self.assertEqual(len(events), previous_events + 2)
-                advance_until(lambda: 'ожидание (2)' in banner_text())
+                advance_until(lambda: f'{waiting} (2)' in banner_text())
                 self.assertEqual(len(events), previous_events + 4)
                 target = (-640 + new_point[0], 80 + new_point[1])
                 self.assertEqual([event[2] for event in events[previous_events:]], [target] * 4)
+            # Displayed shortcut text is localized; persisted modifier values are stable.
+            tray.MenuItem.call_args_list[0].args[1]()
+            callbacks['process_commands']()
+            title = {'en': 'Keyboard settings', 'ru': 'Настройка клавиш'}[language]
+            tk.Toplevel.return_value.title.assert_called_once_with(f'WDAutoJoin · {title}')
+            suffix = {'en': 'LMB', 'ru': 'ЛКМ'}[language]
+            self.assertEqual(tk.ttk.Combobox.call_args_list[1].kwargs['values'][0],
+                             f'Ctrl+Alt+{suffix}')
+            selection_choice.current.assert_called_once_with(0)
+            save_label = {'en': 'Save', 'ru': 'Сохранить'}[language]
+            self.assertEqual(tk.ttk.Button.call_args.kwargs['text'], save_label)
+            tk.ttk.Button.call_args.kwargs['command']()
+            saved = json.loads((Path(temporary) / 'settings.json').read_text(encoding='utf-8'))
+            self.assertEqual(saved['selection_modifier'], 'Ctrl+Shift')
+            self.assertEqual(saved['stop_shortcut'], 'Ctrl+Alt+F11')
 
         def capture(bbox, **kwargs):
             left, top = window_origin[0]
@@ -169,6 +196,7 @@ class RuntimeTests(unittest.TestCase):
         modules = {'tkinter': tk, 'pynput': SimpleNamespace(keyboard=keyboard, mouse=mouse),
                    'pystray': tray, 'win32api': api, 'win32gui': gui, 'win32con': con}
         with tempfile.TemporaryDirectory() as temporary, \
+                patch('wd_autojoin.localization.LANGUAGE', language), \
                 patch.dict('os.environ', {'APPDATA': temporary}), \
                 patch.dict('sys.modules', modules), \
                 patch.object(ctypes, 'windll', SimpleNamespace(user32=user32), create=True), \

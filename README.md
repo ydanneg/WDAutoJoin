@@ -1,5 +1,10 @@
 # WDAutoJoin (Windows)
 
+The interface supports **English** and **Russian**. It follows the current user's
+Windows display language at launch: Russian for Russian UI languages, English
+for all other languages or if language detection is unavailable. This applies to
+the tray menu, banner, team names, shortcut settings, notifications, and app errors.
+
 ## Pick a card and wait
 
 1. Run `WDAutoJoin.exe` and open the game's faction selection screen.
@@ -13,9 +18,9 @@
    hotkey is needed.
 
 The banner shows the number of automatic join clicks made for the selected team,
-for example **Зелёная · ожидание (3)**. The counter resets to zero whenever you
-select a card to start monitoring again. Pausing while another app has focus
-preserves the current count.
+for example **Green · waiting (3)** or **Зелёная · ожидание (3)**. The counter resets
+to zero whenever you select a card to start monitoring again. Pausing while
+another app has focus preserves the current count.
 
 Drag the banner with the left mouse button to place it anywhere on your screens.
 Its position is saved automatically and follows the game window, including after
@@ -117,6 +122,7 @@ src/wd_autojoin/       Application package
     build_config.py   Build-time timing, detection, and UI defaults
     card_detection.py Faction card detection and monitoring
     join_click.py     Non-blocking Windows click handling
+    localization.py   English/Russian text and Windows display-language detection
 tests/                Unit and regression tests, helpers, and screenshot fixtures
 scripts/build.py      Versioned Windows executable build
 pyproject.toml        Package metadata and dependencies

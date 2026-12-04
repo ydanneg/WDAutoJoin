@@ -10,6 +10,7 @@ from .build_config import (
     DISAPPEAR_TIMEOUT_SECONDS,
     RETRY_DELAY_MS,
 )
+from .localization import tr
 
 
 def color_team(rgb):
@@ -110,7 +111,7 @@ def detect_cards(image, position):
         if layout.team_at(*position) is not None:
             layouts.append((height, layout))
     if not layouts:
-        raise ValueError('Карточки не найдены. Откройте выбор фракции и нажмите внутри карточки.')
+        raise ValueError(tr("cards_not_found"))
     return max(layouts, key=lambda item: item[0])[1]
 
 

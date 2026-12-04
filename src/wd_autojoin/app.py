@@ -14,10 +14,10 @@ from .build_config import (
     POLL_INTERVAL_MS,
     SELECTION_KEYS,
     STOP_KEYS,
-    TEAMS,
 )
 from .card_detection import CardWatch, detect_cards
 from .join_click import JoinClick, mouse_button_sender
+from .localization import tr
 
 
 def banner_position(bounds, cards, offset=None):
@@ -80,6 +80,7 @@ def main():
     attempts = 0
     stop_shortcut, selection_modifier = STOP_KEYS[0], SELECTION_KEYS[0]
     settings_window = None
+    teams = tuple(tr(key) for key in ("team_blue", "team_red", "team_green"))
 
     try:
         if config_path.exists():
@@ -157,11 +158,11 @@ def main():
         return image
 
     tray = pystray.Icon(
-        "WDAutoJoin", icon_image((135, 135, 135)), "WDAutoJoin · выключен",
+        "WDAutoJoin", icon_image((135, 135, 135)), f"WDAutoJoin · {tr('off')}",
         pystray.Menu(
-            pystray.MenuItem("Настройка клавиш…", lambda: commands.put(("settings",))),
-            pystray.MenuItem("Остановить", lambda: commands.put(("stop",))),
-            pystray.MenuItem("Выход", lambda: commands.put(("quit",))),
+            pystray.MenuItem(tr("settings_menu"), lambda: commands.put(("settings",))),
+            pystray.MenuItem(tr("stop_menu"), lambda: commands.put(("stop",))),
+            pystray.MenuItem(tr("quit_menu"), lambda: commands.put(("quit",))),
         ),
     )
     tray.run_detached()
@@ -184,7 +185,7 @@ def main():
         if watch is not None:
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
             tray.icon = icon_image((135, 135, 135))
-            tray.title = "WDAutoJoin · выключен"
+            tray.title = f"WDAutoJoin · {tr('off')}"
         watch = None
         overlay_position = None
         if reason:
@@ -233,7 +234,7 @@ def main():
                 save()
         except Exception:
             logging.exception("Could not save banner position")
-            notify("Не удалось сохранить положение баннера. См. wdautojoin.log.")
+            notify(tr("save_position_error"))
         finally:
             drag_origin = None
 
@@ -246,7 +247,7 @@ def main():
         bounds = client(hwnd)
         left, top, width, height = bounds
         if not (left <= x < left + width and top <= y < top + height):
-            raise ValueError("Нажмите внутри карточки в активном окне игры.")
+            raise ValueError(tr("click_inside"))
         image = ImageGrab.grab(bbox=(left, top, left + width, top + height), all_screens=True)
         return hwnd, bounds, (x - left, y - top), image
 
@@ -254,11 +255,13 @@ def main():
         nonlocal overlay_position
         canvas.itemconfigure(dot, fill="#%02x%02x%02x" % BRIGHT[team])
         if watch.missing_since is not None:
-            status = f"{TEAMS[team]} · нет карточек ({attempts}) · {ceil(watch.remaining)} с"
+            status = tr("banner_missing", team=teams[team], attempts=attempts,
+                        seconds=ceil(watch.remaining))
         elif watch.ready:
-            status = f"{TEAMS[team]} · доступна ({attempts}) · отпустите клавиши"
+            status = tr("banner_ready", team=teams[team], attempts=attempts)
         else:
-            status = f"{TEAMS[team]} · ожидание ({attempts}) · {stop_shortcut}"
+            status = tr("banner_waiting", team=teams[team], attempts=attempts,
+                        shortcut=stop_shortcut)
         canvas.itemconfigure(status_text, text=status)
         # Avoid recreating the native tray icon on every screen sample.
         if overlay_position is None:
@@ -274,19 +277,19 @@ def main():
         stop()
         hwnd, bounds, position, image = recorded
         if win32gui.GetForegroundWindow() != hwnd or client(hwnd) != bounds:
-            raise ValueError("Окно изменилось. Нажмите на карточку ещё раз.")
+            raise ValueError(tr("window_changed"))
         layout = detect_cards(image, position)
         if win32gui.GetForegroundWindow() != hwnd or client(hwnd) != bounds:
-            raise ValueError("Окно изменилось. Нажмите на карточку ещё раз.")
+            raise ValueError(tr("window_changed"))
         team = layout.team_at(*position)
         watch = CardWatch(hwnd, team, layout, image, position)
         attempts = 0
         show_watch()
         if watch.ready:
-            notify(f"{TEAMS[team]} · карточка доступна. Отпустите клавиши и кнопку мыши для клика.")
+            notify(tr("notify_available", team=teams[team]))
             tick()
         else:
-            notify(f"{TEAMS[team]} · ожидание начато. {stop_shortcut} — остановить.")
+            notify(tr("notify_waiting", team=teams[team], shortcut=stop_shortcut))
 
     def game_active():
         return (win32gui.GetForegroundWindow() == watch.hwnd
@@ -303,13 +306,13 @@ def main():
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
             overlay_position = None
         drag_origin = None
-        tray.title = f"WDAutoJoin · {TEAMS[team]} · пауза: вернитесь в игру"
+        tray.title = f"WDAutoJoin · {tr('paused', team=teams[team])}"
 
     def tick():
         nonlocal overlay_position, click_bounds, attempts
         hwnd = watch.hwnd
         if not win32gui.IsWindow(hwnd):
-            stop("Остановлено: окно игры закрыто.")
+            stop(tr("stopped_closed"))
             return
         if not game_active():
             pause_watch()
@@ -317,13 +320,13 @@ def main():
         bounds = client(hwnd)
         left, top, width, height = bounds
         if (width, height) != watch.window_size:
-            stop("Остановлено: размер окна изменился.")
+            stop(tr("stopped_resized"))
             return
         if drag_origin is not None:
             return
         if click.active:
             if bounds != click_bounds:
-                stop("Остановлено: окно переместилось во время клика.")
+                stop(tr("stopped_moved_click"))
                 return
             if click.phase == "moving" and any(
                 win32api.GetAsyncKeyState(key) & 0x8000 for key in (
@@ -355,7 +358,7 @@ def main():
             return
         action = watch.observe(image)
         if action == "stop":
-            stop(f"Остановлено: карточки не видны уже {DISAPPEAR_TIMEOUT_SECONDS:g} с.")
+            stop(tr("stopped_missing", seconds=DISAPPEAR_TIMEOUT_SECONDS))
             return
         if action == "click":
             # Let the selection gesture finish before sending an ordinary click.
@@ -365,7 +368,7 @@ def main():
                 show_watch()
                 return
             if client(hwnd) != bounds:
-                stop("Остановлено: окно переместилось во время чтения экрана.")
+                stop(tr("stopped_moved_capture"))
                 return
             if not game_active():
                 pause_watch()
@@ -396,7 +399,7 @@ def main():
                 commands.put(("card", capture_card(x, y)))
             except Exception:
                 logging.exception("Could not capture faction cards")
-                commands.put(("notify", "Не удалось прочитать карточки. Откройте игру в оконном режиме без рамки."))
+                commands.put(("notify", tr("capture_error")))
 
     def listen_for_keys(chord):
         listener = keyboard.GlobalHotKeys({
@@ -416,39 +419,39 @@ def main():
             return
         stop()
         window = settings_window = tk.Toplevel(root)
-        window.title("WDAutoJoin · Настройка клавиш")
+        window.title(f"WDAutoJoin · {tr('settings_title')}")
         window.resizable(False, False)
         panel = ttk.Frame(window, padding=16)
         panel.pack(fill="both", expand=True)
-        ttk.Label(panel, text="Остановка").grid(row=0, column=0, sticky="w", pady=5)
+        ttk.Label(panel, text=tr("stop_label")).grid(row=0, column=0, sticky="w", pady=5)
         stop_choice = ttk.Combobox(panel, values=STOP_KEYS, state="readonly", width=19)
         stop_choice.set(stop_shortcut)
         stop_choice.grid(row=0, column=1, padx=(12, 0), sticky="ew")
-        ttk.Label(panel, text="Выбор карточки").grid(row=1, column=0, sticky="w", pady=5)
+        ttk.Label(panel, text=tr("selection_label")).grid(row=1, column=0, sticky="w", pady=5)
         selection_choice = ttk.Combobox(
-            panel, values=tuple(f"{choice}+ЛКМ" for choice in SELECTION_KEYS),
+            panel, values=tuple(tr("selection_shortcut", modifier=choice) for choice in SELECTION_KEYS),
             state="readonly", width=19,
         )
-        selection_choice.set(f"{selection_modifier}+ЛКМ")
+        selection_choice.current(SELECTION_KEYS.index(selection_modifier))
         selection_choice.grid(row=1, column=1, padx=(12, 0), sticky="ew")
 
         def apply():
             nonlocal stop_shortcut, selection_modifier, keys
             previous = stop_shortcut, selection_modifier
             stop_shortcut = stop_choice.get()
-            selection_modifier = selection_choice.get().removesuffix("+ЛКМ")
+            selection_modifier = SELECTION_KEYS[selection_choice.current()]
             try:
                 save()
             except OSError as error:
                 stop_shortcut, selection_modifier = previous
-                messagebox.showerror("WDAutoJoin", str(error), parent=window)
+                messagebox.showerror("WDAutoJoin", tr("save_settings_error", error=error), parent=window)
                 return
             if stop_shortcut != previous[0]:
                 keys.stop()
                 keys = listen_for_keys(stop_shortcut)
             window.destroy()
 
-        ttk.Button(panel, text="Сохранить", command=apply).grid(
+        ttk.Button(panel, text=tr("save"), command=apply).grid(
             row=2, column=1, sticky="e", pady=(12, 0),
         )
 
@@ -472,7 +475,7 @@ def main():
                     select_card(*args)
             except Exception as error:
                 logging.exception("Command failed: %s", name)
-                notify(str(error))
+                notify(tr("command_error", error=error))
         root.after(COMMAND_INTERVAL_MS, process_commands)
 
     def check_color():
@@ -481,7 +484,7 @@ def main():
                 tick()
             except Exception:
                 logging.exception("Color check failed")
-                stop("Ошибка чтения экрана. См. wdautojoin.log.")
+                stop(tr("screen_error"))
         root.after(POLL_INTERVAL_MS, check_color)
 
     try:
@@ -490,7 +493,7 @@ def main():
         root.mainloop()
     except Exception as error:
         logging.exception("Application failed")
-        messagebox.showerror("WDAutoJoin", str(error))
+        messagebox.showerror("WDAutoJoin", tr("application_error", error=error))
     finally:
         cancel_click()
         keys.stop()
