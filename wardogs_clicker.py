@@ -6,6 +6,9 @@ import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from statistics import median
+from math import ceil
+
+from card_detection import CardWatch, detect_cards
 
 TEAMS = ("Синяя", "Красная", "Зелёная")
 BRIGHT = ((74, 173, 226), (242, 74, 55), (27, 210, 76))
@@ -92,7 +95,7 @@ def main():
     import tkinter as tk
     from tkinter import messagebox, ttk
     import psutil
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageGrab
     from pynput import keyboard, mouse
     import pystray
     import win32api
@@ -114,6 +117,7 @@ def main():
     team = 0
     activation, learning = ACTIVATION_KEYS[0], LEARNING_KEYS[0]
     settings_window = None
+    card_mode = False
 
     try:
         if config_path.exists():
@@ -168,12 +172,14 @@ def main():
     root = tk.Tk()
     root.withdraw()
     root.overrideredirect(True)
-    root.geometry("12x12")
+    root.geometry("270x30")
     root.attributes("-topmost", True)
     root.attributes("-transparentcolor", "#ff00ff")
-    canvas = tk.Canvas(root, width=12, height=12, bg="#ff00ff", highlightthickness=0)
+    canvas = tk.Canvas(root, width=270, height=30, bg="#ff00ff", highlightthickness=0)
     canvas.pack()
-    dot = canvas.create_oval(1, 1, 11, 11, outline="#111111", fill="#ffffff")
+    canvas.create_rectangle(0, 0, 269, 29, fill="#202020", outline="#aaaaaa")
+    dot = canvas.create_oval(8, 8, 22, 22, outline="#111111", fill="#ffffff")
+    status_text = canvas.create_text(30, 15, anchor="w", fill="white", font=("Segoe UI", 10))
     root.update_idletasks()
     overlay = win32gui.GetParent(root.winfo_id())
     style = win32gui.GetWindowLong(overlay, win32con.GWL_EXSTYLE)
@@ -208,7 +214,7 @@ def main():
     def notify(message):
         tray.notify(message, "WarDogs Clicker")
 
-    def stop():
+    def stop(reason=None):
         nonlocal watch, overlay_position
         if watch is not None:
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
@@ -216,6 +222,9 @@ def main():
             tray.title = "WarDogs · выключен"
         watch = None
         overlay_position = None
+        if reason:
+            tray.title = f"WarDogs · {reason}"
+            notify(reason)
 
     def client(hwnd):
         left, top = win32gui.ClientToScreen(hwnd, (0, 0))
@@ -252,14 +261,69 @@ def main():
             raise OSError("Наведите курсор на эмблему в активном окне.")
         return hwnd, bounds, x, y, sample(x, y, bounds)
 
+    def capture_card(x, y):
+        hwnd = win32gui.GetForegroundWindow()
+        bounds = client(hwnd)
+        left, top, width, height = bounds
+        if not (left <= x < left + width and top <= y < top + height):
+            raise ValueError("Нажмите внутри карточки в активном окне игры.")
+        image = ImageGrab.grab(bbox=(left, top, left + width, top + height), all_screens=True)
+        return hwnd, bounds, (x - left, y - top), image
+
+    def show_watch():
+        nonlocal overlay_position
+        canvas.itemconfigure(dot, fill="#%02x%02x%02x" % BRIGHT[team])
+        if isinstance(watch, CardWatch) and watch.missing_since is not None:
+            status = f"{TEAMS[team]} · нет карточек · {ceil(watch.remaining)} с"
+        else:
+            status = f"{TEAMS[team]} · ожидание · {activation}"
+        canvas.itemconfigure(status_text, text=status)
+        # Avoid recreating the native tray icon on every screen sample.
+        if overlay_position is None:
+            tray.icon = icon_image(BRIGHT[team])
+        tray.title = f"WarDogs · {status}"
+        left, top, width, _ = client(watch.hwnd)
+        if isinstance(watch, CardWatch):
+            px, py = watch.capture_box[:2]
+            indicator = (left + max(0, min(px, width - 270)), top + max(0, py - 36))
+        else:
+            indicator = (left + max(0, width - 283), top + 13)
+        if overlay_position != indicator:
+            win32gui.SetWindowPos(
+                overlay, win32con.HWND_TOPMOST, *indicator, 270, 30,
+                win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW,
+            )
+            overlay_position = indicator
+
+    def select_card(recorded):
+        nonlocal watch, team, card_mode
+        stop()
+        hwnd, bounds, position, image = recorded
+        if win32gui.GetForegroundWindow() != hwnd or client(hwnd) != bounds:
+            raise ValueError("Окно изменилось. Нажмите на карточку ещё раз.")
+        layout = detect_cards(image, position)
+        if win32gui.GetForegroundWindow() != hwnd or client(hwnd) != bounds:
+            raise ValueError("Окно изменилось. Нажмите на карточку ещё раз.")
+        team = layout.team_at(*position)
+        l, t, r, b = layout.emblems[team]
+        point = Calibration(executable(hwnd), (l + r) // 2, (t + b) // 2,
+                            bounds[2], bounds[3], DIM[team], BRIGHT[team])
+        watch = CardWatch(point, hwnd, team, layout, image)
+        card_mode = True
+        show_watch()
+        notify(f"{TEAMS[team]} · ожидание начато. {activation} — остановить.")
+
     def toggle(hwnd):
         nonlocal watch
         if watch is not None:
             stop()
             return
+        if card_mode:
+            notify(f"Нажмите {learning}+ЛКМ на карточке, чтобы снова начать ожидание.")
+            return
         point = points.get(team)
         if point is None or point.bright is None:
-            notify(f"Сначала нажмите {learning}+ЛКМ по яркой эмблеме.")
+            notify(f"Нажмите {learning}+ЛКМ в любом месте нужной карточки.")
             return
         if executable(hwnd).casefold() != point.exe.casefold() or client(hwnd)[2:] != (
             point.width, point.height
@@ -267,28 +331,40 @@ def main():
             notify("Откройте откалиброванное окно игры с прежним размером.")
             return
         watch = Watch(point, hwnd)
-        canvas.itemconfigure(dot, fill="#%02x%02x%02x" % BRIGHT[team])
-        tray.icon = icon_image(BRIGHT[team])
-        tray.title = f"WarDogs · {TEAMS[team]} · ожидание"
+        show_watch()
 
     def tick():
         nonlocal overlay_position
         hwnd = watch.hwnd
         if win32gui.GetForegroundWindow() != hwnd:
-            stop()
+            stop("Остановлено: игра потеряла фокус.")
             return
         bounds = client(hwnd)
         left, top, width, height = bounds
         point = watch.point
         if (width, height) != (point.width, point.height):
-            stop()
+            stop("Остановлено: размер окна изменился.")
             return
         x, y = left + point.x, top + point.y
-        action = watch.observe(sample(x, y, bounds))
+        if isinstance(watch, CardWatch):
+            l, t, r, b = watch.capture_box
+            image = ImageGrab.grab(bbox=(left + l, top + t, left + r, top + b), all_screens=True)
+            action = watch.observe(image)
+        else:
+            action = watch.observe(sample(x, y, bounds))
         if action == "stop":
-            stop()
+            stop("Остановлено: карточки не видны уже 10 секунд." if isinstance(watch, CardWatch)
+                 else "Остановлено: цвет эмблемы изменился.")
             return
         if action == "click" and win32gui.GetForegroundWindow() == hwnd:
+            # Let the selection gesture finish before sending an ordinary click.
+            if any(win32api.GetAsyncKeyState(key) & 0x8000 for key in (
+                win32con.VK_CONTROL, win32con.VK_MENU, win32con.VK_SHIFT, win32con.VK_LBUTTON,
+            )):
+                return
+            if client(hwnd) != bounds:
+                stop("Остановлено: окно переместилось во время чтения экрана.")
+                return
             previous = win32api.GetCursorPos()
             win32api.SetCursorPos((x, y))
             try:
@@ -296,17 +372,15 @@ def main():
                 win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
             finally:
                 win32api.SetCursorPos(previous)
-        indicator = (left + width - 25 if point.x < width / 2 else left + 13, top + 13)
-        if overlay_position != indicator:
-            win32gui.SetWindowPos(
-                overlay, win32con.HWND_TOPMOST, *indicator, 12, 12,
-                win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW,
-            )
-            overlay_position = indicator
+            if isinstance(watch, CardWatch):
+                stop(f"{TEAMS[team]} · карточка доступна, клик выполнен.")
+                return
+        show_watch()
 
     def learn(kind, recorded=None):
-        nonlocal team
+        nonlocal team, card_mode
         stop()
+        card_mode = False
         if kind == "available":
             point = points.get(team)
             hwnd = win32gui.GetForegroundWindow()
@@ -347,10 +421,10 @@ def main():
         if modifiers == set(learning.split("+")):
             try:
                 # Read on button-down before the native click closes the menu.
-                commands.put(("learn", "click", capture((x, y))))
+                commands.put(("card", capture_card(x, y)))
             except Exception:
-                logging.exception("Could not capture training click")
-                commands.put(("notify", "Не удалось прочитать цвет под курсором."))
+                logging.exception("Could not capture faction cards")
+                commands.put(("notify", "Не удалось прочитать карточки. Откройте игру в оконном режиме без рамки."))
 
     def listen_for_keys(chord):
         listener = keyboard.GlobalHotKeys({
@@ -383,7 +457,7 @@ def main():
         toggle_choice = ttk.Combobox(panel, values=ACTIVATION_KEYS, state="readonly", width=19)
         toggle_choice.set(activation)
         toggle_choice.grid(row=0, column=1, padx=(12, 0), sticky="ew")
-        ttk.Label(panel, text="Обучение кликом").grid(row=1, column=0, sticky="w", pady=5)
+        ttk.Label(panel, text="Выбор карточки").grid(row=1, column=0, sticky="w", pady=5)
         learn_choice = ttk.Combobox(
             panel, values=tuple(f"{choice}+ЛКМ" for choice in LEARNING_KEYS),
             state="readonly", width=19,
@@ -430,6 +504,8 @@ def main():
                     show_settings()
                 elif name == "toggle":
                     toggle(*args)
+                elif name == "card":
+                    select_card(*args)
                 elif name == "learn":
                     learn(*args)
                 elif name == "team":
@@ -448,7 +524,7 @@ def main():
                 tick()
             except Exception:
                 logging.exception("Color check failed")
-                stop()
+                stop("Ошибка чтения экрана. См. clicker.log.")
         root.after(60, check_color)
 
     try:

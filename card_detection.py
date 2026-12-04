@@ -1,0 +1,148 @@
+"""Detect the three faction emblems; never depend on the clicked pixel's color."""
+from dataclasses import dataclass
+from itertools import product
+from statistics import median
+from time import monotonic
+
+DISAPPEAR_TIMEOUT = 10.0
+
+
+def color_team(rgb):
+    r, g, b = rgb
+    # Exclude grey borders and the low-saturation hover backgrounds.
+    if b >= 25 and b > 1.25 * g and b > 2.7 * r and g > 1.5 * r:
+        return 0
+    if r >= 25 and r > 2.5 * g and r > 2.5 * b:
+        return 1
+    if g >= 25 and g > 1.7 * r and g > 1.6 * b:
+        return 2
+    return None
+
+
+def groups(values, gap):
+    result = []
+    for value in values:
+        if not result or value - result[-1][-1] > gap:
+            result.append([])
+        result[-1].append(value)
+    return result
+
+
+@dataclass(frozen=True)
+class CardLayout:
+    cards: tuple
+    emblems: tuple
+
+    def team_at(self, x, y):
+        for team, (left, top, right, bottom) in enumerate(self.cards):
+            if left <= x < right and top <= y < bottom:
+                return team
+        return None
+
+
+def detect_cards(image, position):
+    """Find a blue/red/green emblem row and the card containing position.
+
+    Geometry follows the faction dialog, scaled from emblem spacing rather
+    than hard-coded screen coordinates. Reject other screens and card gaps.
+    """
+    scale = min(1, 960 / image.width, 720 / image.height)
+    small = image.convert('RGB')
+    if scale < 1:
+        small = small.resize((round(image.width * scale), round(image.height * scale)))
+    sx, sy = small.width / image.width, small.height / image.height
+    rows = [[[] for _ in range(small.height)] for _ in range(3)]
+    pixels = small.load()
+    for y in range(small.height):
+        for x in range(small.width):
+            team = color_team(pixels[x, y])
+            if team is not None:
+                rows[team][y].append(x)
+    candidates = []
+    for team_rows in rows:
+        boxes = []
+        for band in groups([y for y, xs in enumerate(team_rows) if len(xs) >= 2], 3):
+            top, bottom = band[0], band[-1] + 1
+            height = bottom - top
+            if height < 10:
+                continue  # Player-count digits are not emblems.
+            columns = {}
+            for y in band:
+                for x in team_rows[y]:
+                    columns[x] = columns.get(x, 0) + 1
+            for span in groups(sorted(x for x, count in columns.items() if count >= 2),
+                               max(3, height * .35)):
+                left, right = span[0], span[-1] + 1
+                count = sum(columns[x] for x in span)
+                if .45 * height <= right - left <= 1.8 * height and count > height ** 2 * .08:
+                    boxes.append((count, (left, top, right, bottom)))
+        candidates.append([box for _, box in sorted(boxes, reverse=True)[:8]])
+    layouts = []
+    for emblems in product(*candidates):
+        centers = [((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) for box in emblems]
+        heights = [box[3] - box[1] for box in emblems]
+        height = median(heights)
+        gaps = [centers[i + 1][0] - centers[i][0] for i in range(2)]
+        step = sum(gaps) / 2
+        if (min(gaps) <= 0 or abs(gaps[0] - gaps[1]) > step * .15
+                or not 1.4 * height < step < 2.8 * height
+                or max(heights) > min(heights) * 1.5
+                or max(y for _, y in centers) - min(y for _, y in centers) > height * .2):
+            continue
+        top = median(box[1] for box in emblems) - height * .3
+        bottom = top + step * 1.19
+        cards = tuple((round((cx - step * .455) / sx), round(top / sy),
+                       round((cx + step * .455) / sx), round(bottom / sy))
+                      for cx, _ in centers)
+        if any(l < 0 or t < 0 or r > image.width or b > image.height for l, t, r, b in cards):
+            continue
+        layout = CardLayout(cards, tuple((round(l / sx), round(t / sy),
+                                          round(r / sx), round(b / sy))
+                                         for l, t, r, b in emblems))
+        if layout.team_at(*position) is not None:
+            layouts.append((height, layout))
+    if not layouts:
+        raise ValueError('Карточки не найдены. Откройте выбор фракции и нажмите внутри карточки.')
+    return max(layouts, key=lambda item: item[0])[1]
+
+
+def emblem_signal(image, box, team):
+    """Measure colored emblem pixels, ignoring black holes, text and cursor."""
+    crop = image.crop(box).convert('RGB')
+    crop.thumbnail((64, 64))
+    pixels = crop.load()
+    levels = [max(pixels[x, y]) for y in range(crop.height) for x in range(crop.width)
+              if color_team(pixels[x, y]) == team]
+    return (median(levels), len(levels)) if levels else (0, 0)
+
+
+class CardWatch:
+    def __init__(self, point, hwnd, team, layout, image):
+        self.point, self.hwnd, self.team = point, hwnd, team
+        self.capture_box = (layout.cards[0][0], layout.cards[0][1],
+                            layout.cards[2][2], layout.cards[2][3])
+        left, top, _, _ = self.capture_box
+        self.emblems = tuple((l - left, t - top, r - left, b - top)
+                             for l, t, r, b in layout.emblems)
+        self.counts = [emblem_signal(image, box, i)[1] for i, box in enumerate(layout.emblems)]
+        self.matches = 0
+        self.missing_since = None
+        self.remaining = DISAPPEAR_TIMEOUT
+
+    def observe(self, image, now=None):
+        now = monotonic() if now is None else now
+        signals = [emblem_signal(image, box, i) for i, box in enumerate(self.emblems)]
+        if any(count < max(8, expected * .4) or count > expected * 2.2
+               for (_, count), expected in zip(signals, self.counts)):
+            self.matches = 0
+            if self.missing_since is None:
+                self.missing_since = now
+            self.remaining = max(0.0, DISAPPEAR_TIMEOUT - (now - self.missing_since))
+            return 'stop' if self.remaining <= 0 else 'wait'
+        self.missing_since = None
+        self.remaining = DISAPPEAR_TIMEOUT
+        # A dim emblem remains recognizable: no exact RGB match or bright
+        # calibration is required. Ignore transitional brightness for clicking.
+        threshold = (150, 156, 132)[self.team]
+        self.matches = self.matches + 1 if signals[self.team][0] >= threshold else 0
+        return 'click' if self.matches >= 3 else 'wait'
