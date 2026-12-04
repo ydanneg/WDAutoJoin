@@ -1,0 +1,142 @@
+"""Exercise the real app loop with simulated screens and Windows input."""
+import ctypes
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from join_click import Input
+from test_card_detection import dialog
+from test_real_screenshots import CARD_CENTERS, EMBLEM_BOXES, load_capture
+from wd_autojoin import BRIGHT, main
+
+
+class RuntimeTests(unittest.TestCase):
+    def test_green_becomes_available_clicks_retries_and_restores_banner(self):
+        self.exercise_wait_and_click(dialog()[0], dialog(levels=BRIGHT)[0], (1185, 600))
+
+    def test_real_screenshot_transitions_send_clicks_only_to_the_selected_card(self):
+        for team, inactive, available in (
+            (0, 'b0r1g0', 'b1r0g0'),
+            (1, 'b1r0g0', 'b0r1g0'),
+            (2, 'b1r0g0', 'b1r0g1'),
+        ):
+            with self.subTest(team=team):
+                self.exercise_wait_and_click(load_capture(inactive), load_capture(available),
+                                             CARD_CENTERS[team], EMBLEM_BOXES[team])
+
+    def exercise_wait_and_click(self, inactive, available, selection, target_box=None):
+        now = [100.0]
+        screen = [inactive]
+        foreground = [42]
+        position = [(100, 100)]
+        callbacks, key_states, events = {}, {}, []
+        constants = """GWL_EXSTYLE WS_EX_NOACTIVATE WS_EX_TOOLWINDOW WS_EX_TRANSPARENT
+            WM_MOUSEACTIVATE MA_NOACTIVATE GWL_WNDPROC SW_HIDE MONITOR_DEFAULTTONEAREST
+            HWND_TOPMOST SWP_NOACTIVATE SWP_SHOWWINDOW VK_LWIN VK_RWIN VK_CONTROL
+            VK_MENU VK_SHIFT VK_LBUTTON""".split()
+        con = SimpleNamespace(**{name: 1 << i for i, name in enumerate(constants)})
+        api, gui, user32, tk, tray, mouse = (Mock() for _ in range(6))
+        root, canvas = Mock(), Mock()
+        tk.Tk.return_value, tk.Canvas.return_value = root, canvas
+        gui.GetParent.return_value = 123
+        gui.GetWindowLong.return_value = 0
+        gui.GetForegroundWindow.side_effect = lambda: foreground[0]
+        gui.IsWindow.return_value = True
+        gui.IsIconic.return_value = False
+        gui.ClientToScreen.return_value = (0, 0)
+        gui.GetClientRect.return_value = (0, 0, *screen[0].size)
+        gui.GetWindowRect.return_value = (0, 0, 320, 30)
+        api.GetAsyncKeyState.side_effect = lambda key: key_states.get(key, 0)
+        api.GetCursorPos.side_effect = lambda: position[0]
+        api.SetCursorPos.side_effect = lambda point: position.__setitem__(0, point)
+        api.GetMonitorInfo.return_value = {"Work": (0, 0, 4096, 2160)}
+        root.after.side_effect = lambda delay, callback: callbacks.__setitem__(callback.__name__, callback)
+
+        def send_input(count, pointer, size):
+            flags = ctypes.cast(pointer, ctypes.POINTER(Input)).contents.mi.dwFlags
+            events.append((now[0], flags, position[0]))
+            key_states[con.VK_LBUTTON] = 0x8000 if flags == 2 else 0
+            return 1
+
+        user32.SendInput.side_effect = send_input
+
+        def step():
+            now[0] += .061
+            callbacks['check_color']()
+
+        def banner_text():
+            return next(call.kwargs['text'] for call in reversed(canvas.itemconfigure.call_args_list)
+                        if 'text' in call.kwargs)
+
+        def scenario():
+            # Start on an unavailable card with the ordinary selection gesture.
+            key_states.update({con.VK_CONTROL: 0x8000, con.VK_MENU: 0x8000})
+            mouse.Listener.call_args.kwargs['on_click'](*selection, mouse.Button.left, True)
+            callbacks['process_commands']()
+            key_states.clear()
+            self.assertIn('ожидание (0)', banner_text())
+            step()
+            self.assertEqual(events, [])
+            screen[0] = available
+            for _ in range(3):
+                step()
+            self.assertEqual(events, [])  # Cursor settles before the press.
+            hide_call_count = len(gui.ShowWindow.call_args_list)
+            show_call_count = len(gui.SetWindowPos.call_args_list)
+            for _ in range(5):
+                step()
+            self.assertEqual([event[1] for event in events], [2, 4])
+            self.assertGreaterEqual(events[1][0] - events[0][0], .12)
+            self.assertEqual(events[0][2], events[1][2])
+            if target_box is not None:
+                left, top, right, bottom = target_box
+                x, y = events[0][2]
+                self.assertTrue(left <= x < right and top <= y < bottom)
+            self.assertEqual(position[0], (100, 100))
+            self.assertIn('ожидание (1)', banner_text())
+            self.assertGreater(len(gui.SetWindowPos.call_args_list), show_call_count)
+            self.assertEqual(len(gui.ShowWindow.call_args_list), hide_call_count)
+            # A rejected join leaves the dialog up: keep watching and try again.
+            for _ in range(30):
+                step()
+                if '(2)' in banner_text():
+                    break
+            self.assertIn('ожидание (2)', banner_text())
+            self.assertEqual([event[1] for event in events], [2, 4, 2, 4])
+            # Switching apps must prevent further presses.
+            foreground[0] = 43
+            for _ in range(30):
+                step()
+            self.assertEqual(len(events), 4)
+            # Returning still needs fresh available frames; cancel a held click on focus loss.
+            foreground[0] = 42
+            for _ in range(4):
+                step()
+            self.assertEqual(events[-1][1], 2)
+            foreground[0] = 43
+            step()
+            self.assertEqual(events[-1][1], 4)
+            self.assertEqual(position[0], (100, 100))
+
+        root.mainloop.side_effect = scenario
+        modules = {'tkinter': tk, 'pynput': SimpleNamespace(keyboard=Mock(), mouse=mouse),
+                   'pystray': tray, 'win32api': api, 'win32gui': gui, 'win32con': con}
+        with tempfile.TemporaryDirectory() as temporary, \
+                patch.dict('os.environ', {'APPDATA': temporary}), \
+                patch.dict('sys.modules', modules), \
+                patch.object(ctypes, 'windll', SimpleNamespace(user32=user32), create=True), \
+                patch('wd_autojoin.settings_path', return_value=Path(temporary) / 'settings.json'), \
+                patch('wd_autojoin.logging.basicConfig'), \
+                patch('wd_autojoin.logging.exception') as errors, \
+                patch('PIL.ImageGrab.grab', side_effect=lambda bbox, **kwargs: screen[0].crop(bbox)), \
+                patch('join_click.monotonic', side_effect=lambda: now[0]), \
+                patch('card_detection.monotonic', side_effect=lambda: now[0]):
+            main()
+        tk.messagebox.showerror.assert_not_called()
+        errors.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

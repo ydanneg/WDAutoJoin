@@ -151,6 +151,29 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(watch.observe(dim.crop(watch.capture_box)), 'wait')
         self.assertEqual(watch.observe(bright.crop(watch.capture_box)), 'wait')
 
+    def test_unsuccessful_green_attempt_retries_after_cooldown_and_fresh_frames(self):
+        watch, _ = self.make_watch(2)
+        bright, _ = dialog(levels=BRIGHT)
+        crop = bright.crop(watch.capture_box)
+        self.assertEqual([watch.observe(crop, now=now) for now in (100, 100.1, 100.2)],
+                         ['wait', 'wait', 'click'])
+        watch.clicked(now=100.2)
+        self.assertFalse(watch.ready)
+        for now in (100.3, 100.8, 101.19):
+            self.assertEqual(watch.observe(crop, now=now), 'wait')
+            self.assertFalse(watch.ready)
+        self.assertEqual([watch.observe(crop, now=now) for now in (101.21, 101.3, 101.4)],
+                         ['wait', 'wait', 'click'])
+
+    def test_cards_disappearing_after_click_do_not_trigger_more_attempts(self):
+        watch, bright = self.make_watch(2, BRIGHT)
+        crop = bright.crop(watch.capture_box)
+        watch.clicked(now=100)
+        blank = Image.new('RGB', crop.size, 'black')
+        self.assertEqual(watch.observe(blank, now=100.1), 'wait')
+        self.assertEqual(watch.observe(blank, now=101.2), 'wait')
+        self.assertEqual(watch.observe(blank, now=110.2), 'stop')
+
     def test_disappearing_dialog_stops_only_after_ten_seconds(self):
         watch, image = self.make_watch(2)
         blank = Image.new('RGB', image.crop(watch.capture_box).size, 'black')

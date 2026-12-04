@@ -6,6 +6,7 @@ from time import monotonic
 
 DISAPPEAR_TIMEOUT = 10.0
 AVAILABLE_LEVELS = (150, 156, 132)
+RETRY_DELAY = 1.0
 
 
 def color_team(rgb):
@@ -15,7 +16,10 @@ def color_team(rgb):
         return 0
     if r >= 25 and r > 2.5 * g and r > 2.5 * b:
         return 1
-    if g >= 25 and g > 1.7 * r and g > 1.6 * b:
+    # Green's hover fill is also green, but has much more blue relative to
+    # green than either the dim or available emblem. Including that fill
+    # enlarges the detected emblem and makes its median brightness too low.
+    if g >= 25 and g > 1.7 * r and g > 1.9 * b:
         return 2
     return None
 
@@ -135,6 +139,7 @@ class CardWatch:
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT
         self.paused = False
+        self.retry_at = 0.0
 
     @property
     def ready(self):
@@ -147,6 +152,13 @@ class CardWatch:
         self.matches = 0
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT
+
+    def clicked(self, now=None):
+        """Keep watching after an attempt; retry only after fresh confirmation."""
+        now = monotonic() if now is None else now
+        self.initial_available = False
+        self.matches = 0
+        self.retry_at = now + RETRY_DELAY
 
     def observe(self, image, now=None):
         self.paused = False
@@ -167,7 +179,7 @@ class CardWatch:
         available = signals[self.team][0] >= AVAILABLE_LEVELS[self.team]
         if not available:
             self.initial_available = False
-        self.matches = self.matches + 1 if available else 0
+        self.matches = self.matches + 1 if available and now >= self.retry_at else 0
         # A card already available when selected needs only a fresh confirmation.
         # After a dim/missing frame or focus loss, require the normal three frames.
         return 'click' if self.ready else 'wait'

@@ -11,6 +11,10 @@
    indicate that monitoring is active. No separate calibration or start
    hotkey is needed.
 
+The banner shows the number of automatic join clicks made for the selected team,
+for example **Зелёная · ожидание (3)**. Each team has its own counter, which is kept
+when you stop or select a card again and resets when WDAutoJoin restarts.
+
 Drag the banner with the left mouse button to place it anywhere on your screens.
 Its position is saved automatically and follows the game window, including after
 restarting WDAutoJoin. Clicking is paused during a drag. Use the tray's
@@ -19,7 +23,12 @@ restarting WDAutoJoin. Clicking is paused during a drag. Use the tray's
 WDAutoJoin measures the colored emblem area instead of the clicked pixel.
 If the selected card is already available, it clicks the emblem as soon as you
 release the keys and mouse button, after confirming the card is still available.
-Otherwise, it waits for three consecutive available frames, clicks once and stops.
+Otherwise, it waits for three consecutive available frames before clicking.
+The cursor settles over the emblem, the left button is held for 120 ms, and the
+cursor is restored after release. The banner briefly hides during the click and
+returns with the updated attempt count. Sending a click does not stop monitoring:
+if the card stays available, WDAutoJoin retries after a one-second cooldown and
+three fresh available frames. It does not treat sending input as a successful join.
 When the cards disappear, clicking pauses and the banner shows a countdown.
 Monitoring resumes if the cards return within ten seconds; it stops if they
 remain absent for ten continuous seconds. Each return resets that timeout
@@ -72,8 +81,13 @@ Download the executable from the repository's
 
 ## Portable tests
 
-With Pillow installed, run `python -B -m unittest -v test_card_detection test_overlay`.
+With Pillow installed, run `python -B -m unittest discover -v`.
 These tests exercise synthetic faction dialogs at several scales, selection
 on blank portions of cards, hover backgrounds, availability transitions and
-disappearing menus. They do not validate native Windows hooks, capture,
-overlays, or behavior inside the actual game.
+disappearing menus, click timing and cancellation, and the app loop with simulated
+Windows input. Cropped real screenshots in `tests/fixtures/faction_cards` also
+check all three teams at four scales, every pair of captured states, transient
+availability, and actual app-loop click decisions with simulated input. Run just
+these regressions with `python -B -m unittest -v test_real_screenshots test_runtime`.
+These tests do not validate native Windows hooks, capture, overlays, or behavior
+inside the actual game.

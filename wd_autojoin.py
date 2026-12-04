@@ -7,13 +7,14 @@ from queue import Empty, SimpleQueue
 from math import ceil
 
 from card_detection import CardWatch, detect_cards
+from join_click import JoinClick, mouse_button_sender
 
 TEAMS = ("Синяя", "Красная", "Зелёная")
 BRIGHT = ((74, 173, 226), (242, 74, 55), (27, 210, 76))
 STOP_KEYS = ("Ctrl+Alt+F10", "Ctrl+Alt+F11", "Ctrl+Alt+F12",
              "Ctrl+Shift+F11", "Ctrl+Shift+F12")
 SELECTION_KEYS = ("Ctrl+Alt", "Ctrl+Shift", "Alt+Shift")
-BANNER_SIZE = (270, 30)
+BANNER_SIZE = (320, 30)
 
 
 def banner_position(bounds, cards, offset=None):
@@ -73,6 +74,7 @@ def main():
     overlay_offset = None
     drag_origin = None
     team = 0
+    attempts = [0] * len(TEAMS)
     stop_shortcut, selection_modifier = STOP_KEYS[0], SELECTION_KEYS[0]
     settings_window = None
 
@@ -111,7 +113,8 @@ def main():
     canvas = tk.Canvas(root, width=BANNER_SIZE[0], height=BANNER_SIZE[1],
                        bg="#ff00ff", highlightthickness=0, cursor="fleur")
     canvas.pack()
-    canvas.create_rectangle(0, 0, 269, 29, fill="#202020", outline="#aaaaaa")
+    canvas.create_rectangle(0, 0, BANNER_SIZE[0] - 1, BANNER_SIZE[1] - 1,
+                            fill="#202020", outline="#aaaaaa")
     dot = canvas.create_oval(8, 8, 22, 22, outline="#111111", fill="#ffffff")
     status_text = canvas.create_text(30, 15, anchor="w", fill="white", font=("Segoe UI", 10))
     root.update_idletasks()
@@ -160,12 +163,21 @@ def main():
         ),
     )
     tray.run_detached()
+    click = JoinClick(win32api.GetCursorPos, win32api.SetCursorPos, mouse_button_sender(user32))
+    click_bounds = None
 
     def notify(message):
         tray.notify(message, "WDAutoJoin")
 
+    def cancel_click():
+        try:
+            click.cancel()
+        except Exception:
+            logging.exception("Could not cancel join click")
+
     def stop(reason=None):
         nonlocal watch, overlay_position, drag_origin
+        cancel_click()
         drag_origin = None
         if watch is not None:
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
@@ -248,11 +260,11 @@ def main():
         nonlocal overlay_position
         canvas.itemconfigure(dot, fill="#%02x%02x%02x" % BRIGHT[team])
         if watch.missing_since is not None:
-            status = f"{TEAMS[team]} · нет карточек · {ceil(watch.remaining)} с"
+            status = f"{TEAMS[team]} · нет карточек ({attempts[team]}) · {ceil(watch.remaining)} с"
         elif watch.ready:
-            status = f"{TEAMS[team]} · доступна · отпустите клавиши"
+            status = f"{TEAMS[team]} · доступна ({attempts[team]}) · отпустите клавиши"
         else:
-            status = f"{TEAMS[team]} · ожидание · {stop_shortcut}"
+            status = f"{TEAMS[team]} · ожидание ({attempts[team]}) · {stop_shortcut}"
         canvas.itemconfigure(status_text, text=status)
         # Avoid recreating the native tray icon on every screen sample.
         if overlay_position is None:
@@ -289,6 +301,7 @@ def main():
 
     def pause_watch():
         nonlocal overlay_position, drag_origin
+        cancel_click()
         if not watch.paused:
             watch.pause()
         if overlay_position is not None:
@@ -298,6 +311,7 @@ def main():
         tray.title = f"WDAutoJoin · {TEAMS[team]} · пауза: вернитесь в игру"
 
     def tick():
+        nonlocal overlay_position, click_bounds
         hwnd = watch.hwnd
         if not win32gui.IsWindow(hwnd):
             stop("Остановлено: окно игры закрыто.")
@@ -311,6 +325,25 @@ def main():
             stop("Остановлено: размер окна изменился.")
             return
         if drag_origin is not None:
+            return
+        if click.active:
+            if bounds != click_bounds:
+                stop("Остановлено: окно переместилось во время клика.")
+                return
+            if click.phase == "moving" and any(
+                win32api.GetAsyncKeyState(key) & 0x8000 for key in (
+                    win32con.VK_CONTROL, win32con.VK_MENU, win32con.VK_SHIFT, win32con.VK_LBUTTON,
+                )
+            ):
+                cancel_click()
+                watch.pause()
+                show_watch()
+                return
+            if click.advance():
+                attempts[team] += 1
+                watch.clicked()
+            if not click.active:
+                show_watch()
             return
         px, py = watch.click_position
         x, y = left + px, top + py
@@ -344,14 +377,9 @@ def main():
                 return
             # The draggable banner may cover the target; hide it before clicking.
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
-            previous = win32api.GetCursorPos()
-            win32api.SetCursorPos((x, y))
-            try:
-                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
-                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
-            finally:
-                win32api.SetCursorPos(previous)
-            stop(f"{TEAMS[team]} · карточка доступна, клик выполнен.")
+            overlay_position = None
+            click_bounds = bounds
+            click.start((x, y))
             return
         show_watch()
 
@@ -471,6 +499,7 @@ def main():
         logging.exception("Application failed")
         messagebox.showerror("WDAutoJoin", str(error))
     finally:
+        cancel_click()
         keys.stop()
         clicks.stop()
         tray.stop()

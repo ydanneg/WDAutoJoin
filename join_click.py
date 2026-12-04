@@ -1,0 +1,80 @@
+"""Send a click across several game frames without blocking the UI loop."""
+import ctypes
+from time import monotonic
+
+MOVE_SETTLE = 0.06
+BUTTON_HOLD = 0.12
+RELEASE_SETTLE = 0.06
+
+
+class MouseInput(ctypes.Structure):
+    _fields_ = [("dx", ctypes.c_int32), ("dy", ctypes.c_int32),
+                ("mouseData", ctypes.c_uint32), ("dwFlags", ctypes.c_uint32),
+                ("time", ctypes.c_uint32), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class Input(ctypes.Structure):
+    # MOUSEINPUT is the largest member of the Win32 INPUT union.
+    _fields_ = [("type", ctypes.c_uint32), ("mi", MouseInput)]
+
+
+def mouse_button_sender(user32):
+    send_input = user32.SendInput
+    send_input.argtypes = (ctypes.c_uint32, ctypes.POINTER(Input), ctypes.c_int)
+    send_input.restype = ctypes.c_uint32
+
+    def send(down):
+        event = Input(0, MouseInput(0, 0, 0, 0x0002 if down else 0x0004, 0, 0))
+        if send_input(1, ctypes.byref(event), ctypes.sizeof(event)) != 1:
+            raise RuntimeError("Windows не приняла клик. Проверьте права запуска игры и WDAutoJoin.")
+
+    return send
+
+
+class JoinClick:
+    def __init__(self, get_position, move, button, clock=None):
+        self.get_position, self.move, self.button = get_position, move, button
+        self.clock = monotonic if clock is None else clock
+        self.phase = None
+        self.previous = None
+        self.deadline = 0.0
+
+    @property
+    def active(self):
+        return self.phase is not None
+
+    def start(self, target):
+        if self.active:
+            raise RuntimeError("A join click is already in progress")
+        self.previous = self.get_position()
+        self.phase = "moving"
+        self.move(target)
+        self.deadline = self.clock() + MOVE_SETTLE
+
+    def advance(self):
+        """Return True exactly when a complete press/release was sent."""
+        now = self.clock()
+        if not self.active or now < self.deadline:
+            return False
+        if self.phase == "moving":
+            self.button(True)
+            self.phase = "pressed"
+            self.deadline = now + BUTTON_HOLD
+        elif self.phase == "pressed":
+            self.button(False)
+            self.phase = "released"
+            self.deadline = now + RELEASE_SETTLE
+            return True
+        else:
+            self.cancel()
+        return False
+
+    def cancel(self):
+        phase, previous = self.phase, self.previous
+        self.phase = self.previous = None
+        try:
+            if phase == "pressed":
+                self.button(False)
+        finally:
+            if previous is not None:
+                self.move(previous)
