@@ -21,14 +21,17 @@ class JoinClickTests(unittest.TestCase):
         self.now = .06
         self.assertFalse(self.click.advance())
         self.button.assert_called_once_with(True)
-        self.now = .17
+        self.now = .119
         self.assertFalse(self.click.advance())
         self.button.assert_called_once_with(True)
-        self.now = .19
+        self.now = .12
         self.assertTrue(self.click.advance())
         self.assertEqual([call.args[0] for call in self.button.call_args_list], [True, False])
         self.move.assert_called_once_with((500, 600))
-        self.now = .26
+        self.now = .179
+        self.assertFalse(self.click.advance())
+        self.move.assert_called_once_with((500, 600))
+        self.now = .18
         self.assertFalse(self.click.advance())
         self.move.assert_called_with((20, 30))
         self.assertFalse(self.click.active)

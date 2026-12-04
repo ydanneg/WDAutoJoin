@@ -103,7 +103,8 @@ class RuntimeTests(unittest.TestCase):
             advance_until(lambda: len(events) == 2 and position[0] == (100, 100))
             self.assertEqual([event[1] for event in events], [2, 4])
             self.assertLessEqual(events[0][0] - available_at, .15)
-            self.assertGreaterEqual(events[1][0] - events[0][0], .12)
+            self.assertGreaterEqual(events[1][0] - events[0][0], .06)
+            self.assertLess(events[1][0] - events[0][0], .10)
             self.assertEqual(events[0][2], events[1][2])
             if target_box is not None:
                 left, top, right, bottom = target_box

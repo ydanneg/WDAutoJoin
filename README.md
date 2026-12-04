@@ -24,11 +24,11 @@ If the selected card is already available, it clicks the emblem as soon as you
 release the keys and mouse button, after confirming the card is still available.
 Otherwise, it waits for three consecutive available frames before clicking.
 Screen checks run every 20 ms plus capture/processing time.
-The cursor settles over the emblem, the left button is held for 120 ms, and the
+The cursor settles over the emblem, the left button is held for 60 ms, and the
 cursor is restored after release. The banner briefly hides during the click and
 returns with the updated attempt count. Sending a click does not stop monitoring:
 if the card stays available, WDAutoJoin retries after a 250 ms cooldown and
-three fresh available frames. With the cursor settling and 120 ms button hold,
+three fresh available frames. With the cursor settling and 60 ms button hold,
 this allows roughly two attempts per second; capture and processing can add time.
 It does not treat sending input as a successful join.
 When the cards disappear, clicking pauses and the banner shows a countdown.

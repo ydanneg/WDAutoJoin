@@ -3,7 +3,7 @@ import ctypes
 from time import monotonic
 
 MOVE_SETTLE = 0.06
-BUTTON_HOLD = 0.12
+BUTTON_HOLD = 0.06
 RELEASE_SETTLE = 0.06
 
 
