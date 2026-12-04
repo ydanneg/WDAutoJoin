@@ -32,6 +32,7 @@ class RuntimeTests(unittest.TestCase):
         foreground = [42]
         position = [(100, 100)]
         callbacks, key_states, events = {}, {}, []
+        scheduled_delays = {}
         constants = """GWL_EXSTYLE WS_EX_NOACTIVATE WS_EX_TOOLWINDOW WS_EX_TRANSPARENT
             WM_MOUSEACTIVATE MA_NOACTIVATE GWL_WNDPROC SW_HIDE MONITOR_DEFAULTTONEAREST
             HWND_TOPMOST SWP_NOACTIVATE SWP_SHOWWINDOW VK_LWIN VK_RWIN VK_CONTROL
@@ -52,7 +53,12 @@ class RuntimeTests(unittest.TestCase):
         api.GetCursorPos.side_effect = lambda: position[0]
         api.SetCursorPos.side_effect = lambda point: position.__setitem__(0, point)
         api.GetMonitorInfo.return_value = {"Work": (0, 0, 4096, 2160)}
-        root.after.side_effect = lambda delay, callback: callbacks.__setitem__(callback.__name__, callback)
+
+        def schedule(delay, callback):
+            callbacks[callback.__name__] = callback
+            scheduled_delays[callback.__name__] = delay
+
+        root.after.side_effect = schedule
 
         def send_input(count, pointer, size):
             flags = ctypes.cast(pointer, ctypes.POINTER(Input)).contents.mi.dwFlags
@@ -63,14 +69,22 @@ class RuntimeTests(unittest.TestCase):
         user32.SendInput.side_effect = send_input
 
         def step():
-            now[0] += .061
+            now[0] += scheduled_delays['check_color'] / 1000 + .001
             callbacks['check_color']()
+
+        def advance_until(predicate):
+            for _ in range(100):
+                if predicate():
+                    return
+                step()
+            self.fail('Timed out waiting for the click sequence')
 
         def banner_text():
             return next(call.kwargs['text'] for call in reversed(canvas.itemconfigure.call_args_list)
                         if 'text' in call.kwargs)
 
         def scenario():
+            self.assertLessEqual(scheduled_delays['check_color'], 20)
             # Start on an unavailable card with the ordinary selection gesture.
             key_states.update({con.VK_CONTROL: 0x8000, con.VK_MENU: 0x8000})
             mouse.Listener.call_args.kwargs['on_click'](*selection, mouse.Button.left, True)
@@ -80,14 +94,15 @@ class RuntimeTests(unittest.TestCase):
             step()
             self.assertEqual(events, [])
             screen[0] = available
+            available_at = now[0]
             for _ in range(3):
                 step()
             self.assertEqual(events, [])  # Cursor settles before the press.
             hide_call_count = len(gui.ShowWindow.call_args_list)
             show_call_count = len(gui.SetWindowPos.call_args_list)
-            for _ in range(5):
-                step()
+            advance_until(lambda: len(events) == 2 and position[0] == (100, 100))
             self.assertEqual([event[1] for event in events], [2, 4])
+            self.assertLessEqual(events[0][0] - available_at, .15)
             self.assertGreaterEqual(events[1][0] - events[0][0], .12)
             self.assertEqual(events[0][2], events[1][2])
             if target_box is not None:
@@ -99,12 +114,11 @@ class RuntimeTests(unittest.TestCase):
             self.assertGreater(len(gui.SetWindowPos.call_args_list), show_call_count)
             self.assertEqual(len(gui.ShowWindow.call_args_list), hide_call_count)
             # A rejected join leaves the dialog up: keep watching and try again.
-            for _ in range(30):
-                step()
-                if '(2)' in banner_text():
-                    break
+            advance_until(lambda: '(2)' in banner_text())
             self.assertIn('ожидание (2)', banner_text())
             self.assertEqual([event[1] for event in events], [2, 4, 2, 4])
+            self.assertGreaterEqual(events[2][0] - events[1][0], .25)
+            self.assertLess(events[2][0] - events[0][0], .65)
             # Switching apps must prevent further presses.
             foreground[0] = 43
             for _ in range(30):
@@ -112,8 +126,7 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(len(events), 4)
             # Returning still needs fresh available frames; cancel a held click on focus loss.
             foreground[0] = 42
-            for _ in range(4):
-                step()
+            advance_until(lambda: events[-1][1] == 2)
             self.assertEqual(events[-1][1], 2)
             foreground[0] = 43
             step()

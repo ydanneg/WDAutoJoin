@@ -122,10 +122,10 @@ class DetectionTests(unittest.TestCase):
                          ['wait', 'wait', 'click'])
         watch.clicked(now=100.2)
         self.assertFalse(watch.ready)
-        for now in (100.3, 100.8, 101.19):
+        for now in (100.3, 100.4, 100.449):
             self.assertEqual(watch.observe(crop, now=now), 'wait')
             self.assertFalse(watch.ready)
-        self.assertEqual([watch.observe(crop, now=now) for now in (101.21, 101.3, 101.4)],
+        self.assertEqual([watch.observe(crop, now=now) for now in (100.451, 100.471, 100.491)],
                          ['wait', 'wait', 'click'])
 
     def test_cards_disappearing_after_click_do_not_trigger_more_attempts(self):

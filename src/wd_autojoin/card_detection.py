@@ -6,7 +6,7 @@ from time import monotonic
 
 DISAPPEAR_TIMEOUT = 10.0
 AVAILABLE_LEVELS = (150, 156, 132)
-RETRY_DELAY = 1.0
+RETRY_DELAY = 0.25
 
 
 def color_team(rgb):

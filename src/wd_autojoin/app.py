@@ -15,6 +15,7 @@ STOP_KEYS = ("Ctrl+Alt+F10", "Ctrl+Alt+F11", "Ctrl+Alt+F12",
              "Ctrl+Shift+F11", "Ctrl+Shift+F12")
 SELECTION_KEYS = ("Ctrl+Alt", "Ctrl+Shift", "Alt+Shift")
 BANNER_SIZE = (320, 30)
+POLL_INTERVAL_MS = 20
 
 
 def banner_position(bounds, cards, offset=None):
@@ -478,11 +479,11 @@ def main():
             except Exception:
                 logging.exception("Color check failed")
                 stop("Ошибка чтения экрана. См. wdautojoin.log.")
-        root.after(60, check_color)
+        root.after(POLL_INTERVAL_MS, check_color)
 
     try:
         root.after(20, process_commands)
-        root.after(60, check_color)
+        root.after(POLL_INTERVAL_MS, check_color)
         root.mainloop()
     except Exception as error:
         logging.exception("Application failed")
