@@ -77,12 +77,49 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(layout.team_at(1024, 680), 1)
         self.assertLess(layout.emblems[1][3] - layout.emblems[1][1], 100)
 
-    def make_watch(self, team):
-        image, boxes = dialog()
+    def make_watch(self, team, levels=None, scale=1):
+        image, boxes = dialog(scale, levels=levels)
         l, t, r, b = boxes[team]
         layout = detect_cards(image, ((l + r) // 2, (t + b) // 2))
         watch = CardWatch(1, team, layout, image)
         return watch, image
+
+    def test_already_available_selection_clicks_on_first_fresh_frame(self):
+        for scale in (.5, 1, 1.5):
+            for team in range(3):
+                with self.subTest(scale=scale, team=team):
+                    levels = list(DIM)
+                    levels[team] = BRIGHT[team]
+                    watch, image = self.make_watch(team, levels, scale)
+                    self.assertTrue(watch.ready)
+                    self.assertEqual(watch.observe(image.crop(watch.capture_box)), 'click')
+
+    def test_initial_availability_is_rechecked_before_clicking(self):
+        for team in range(3):
+            with self.subTest(team=team):
+                watch, bright = self.make_watch(team, BRIGHT)
+                dim, _ = dialog()
+                self.assertEqual(watch.observe(dim.crop(watch.capture_box)), 'wait')
+                self.assertFalse(watch.ready)
+                self.assertEqual([watch.observe(bright.crop(watch.capture_box)) for _ in range(3)],
+                                 ['wait', 'wait', 'click'])
+
+    def test_other_available_teams_do_not_make_selected_dim_card_ready(self):
+        watch, image = self.make_watch(2, (BRIGHT[0], BRIGHT[1], DIM[2]))
+        self.assertFalse(watch.ready)
+        self.assertEqual(watch.observe(image.crop(watch.capture_box)), 'wait')
+
+    def test_initial_availability_is_cleared_on_pause_or_missing_cards(self):
+        for interruption in ('pause', 'missing'):
+            with self.subTest(interruption=interruption):
+                watch, bright = self.make_watch(2, BRIGHT)
+                crop = bright.crop(watch.capture_box)
+                if interruption == 'pause':
+                    watch.pause()
+                else:
+                    self.assertEqual(watch.observe(Image.new('RGB', crop.size, 'black')), 'wait')
+                self.assertFalse(watch.ready)
+                self.assertEqual([watch.observe(crop) for _ in range(3)], ['wait', 'wait', 'click'])
 
     def test_watch_uses_selected_emblem_center_and_captured_window_size(self):
         for scale in (.5, 1, 1.5):

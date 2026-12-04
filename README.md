@@ -7,12 +7,19 @@
    Black space, the emblem, and the player count all work, even when the team
    is unavailable. The clicker identifies the blue/red/green card row and
    starts watching immediately. Release the keys and mouse button.
-3. A colored **waiting banner above the cards** and the colored tray icon
+3. A colored **waiting banner centered below the cards** and the colored tray icon
    indicate that monitoring is active. No separate calibration or start
    hotkey is needed.
 
+Drag the banner with the left mouse button to place it anywhere on your screens.
+Its position is saved automatically and follows the game window, including after
+restarting the clicker. Clicking is paused during a drag. Use the tray's
+**Сбросить положение баннера** item to restore the default position below the cards.
+
 The clicker measures the colored emblem area instead of the clicked pixel.
-After three consecutive available frames, it clicks the emblem once and stops.
+If the selected card is already available, it clicks the emblem as soon as you
+release the keys and mouse button, after confirming the card is still available.
+Otherwise, it waits for three consecutive available frames, clicks once and stops.
 When the cards disappear, clicking pauses and the banner shows a countdown.
 Monitoring resumes if the cards return within ten seconds; it stops if they
 remain absent for ten continuous seconds. Each return resets that timeout
@@ -43,7 +50,7 @@ the rebuilt executable. Settings and logs are in `%APPDATA%\WardogsClicker`.
 
 ## Portable tests
 
-With Pillow installed, run `python -B -m unittest -v test_card_detection`.
+With Pillow installed, run `python -B -m unittest -v test_card_detection test_overlay`.
 These tests exercise synthetic faction dialogs at several scales, selection
 on blank portions of cards, hover backgrounds, availability transitions and
 disappearing menus. They do not validate native Windows hooks, capture,

@@ -5,6 +5,7 @@ from statistics import median
 from time import monotonic
 
 DISAPPEAR_TIMEOUT = 10.0
+AVAILABLE_LEVELS = (150, 156, 132)
 
 
 def color_team(rgb):
@@ -127,15 +128,22 @@ class CardWatch:
         left, top, _, _ = self.capture_box
         self.emblems = tuple((l - left, t - top, r - left, b - top)
                              for l, t, r, b in layout.emblems)
-        self.counts = [emblem_signal(image, box, i)[1] for i, box in enumerate(layout.emblems)]
+        signals = [emblem_signal(image, box, i) for i, box in enumerate(layout.emblems)]
+        self.counts = [count for _, count in signals]
+        self.initial_available = signals[team][0] >= AVAILABLE_LEVELS[team]
         self.matches = 0
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT
         self.paused = False
 
+    @property
+    def ready(self):
+        return self.initial_available or self.matches >= 3
+
     def pause(self):
         """Keep the selection while discarding frames captured before focus loss."""
         self.paused = True
+        self.initial_available = False
         self.matches = 0
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT
@@ -146,6 +154,7 @@ class CardWatch:
         signals = [emblem_signal(image, box, i) for i, box in enumerate(self.emblems)]
         if any(count < max(8, expected * .4) or count > expected * 2.2
                for (_, count), expected in zip(signals, self.counts)):
+            self.initial_available = False
             self.matches = 0
             if self.missing_since is None:
                 self.missing_since = now
@@ -155,6 +164,10 @@ class CardWatch:
         self.remaining = DISAPPEAR_TIMEOUT
         # A dim emblem remains recognizable: no exact RGB match or bright
         # calibration is required. Ignore transitional brightness for clicking.
-        threshold = (150, 156, 132)[self.team]
-        self.matches = self.matches + 1 if signals[self.team][0] >= threshold else 0
-        return 'click' if self.matches >= 3 else 'wait'
+        available = signals[self.team][0] >= AVAILABLE_LEVELS[self.team]
+        if not available:
+            self.initial_available = False
+        self.matches = self.matches + 1 if available else 0
+        # A card already available when selected needs only a fresh confirmation.
+        # After a dim/missing frame or focus loss, require the normal three frames.
+        return 'click' if self.ready else 'wait'
