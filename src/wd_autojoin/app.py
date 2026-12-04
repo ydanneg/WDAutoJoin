@@ -157,7 +157,6 @@ def main():
         "WDAutoJoin", icon_image((135, 135, 135)), "WDAutoJoin · выключен",
         pystray.Menu(
             pystray.MenuItem("Настройка клавиш…", lambda: commands.put(("settings",))),
-            pystray.MenuItem("Сбросить положение баннера", lambda: commands.put(("reset_overlay",))),
             pystray.MenuItem("Остановить", lambda: commands.put(("stop",))),
             pystray.MenuItem("Выход", lambda: commands.put(("quit",))),
         ),
@@ -238,14 +237,6 @@ def main():
     canvas.bind("<ButtonPress-1>", start_drag)
     canvas.bind("<B1-Motion>", move_banner)
     canvas.bind("<ButtonRelease-1>", finish_drag)
-
-    def reset_overlay():
-        nonlocal overlay_offset, overlay_position
-        overlay_offset = None
-        save()
-        overlay_position = None
-        if watch is not None and not watch.paused and drag_origin is None:
-            show_watch()
 
     def capture_card(x, y):
         hwnd = win32gui.GetForegroundWindow()
@@ -473,8 +464,6 @@ def main():
                     notify(*args)
                 elif name == "settings":
                     show_settings()
-                elif name == "reset_overlay":
-                    reset_overlay()
                 elif name == "card":
                     select_card(*args)
             except Exception as error:

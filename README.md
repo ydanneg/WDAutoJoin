@@ -17,8 +17,7 @@ when you stop or select a card again and resets when WDAutoJoin restarts.
 
 Drag the banner with the left mouse button to place it anywhere on your screens.
 Its position is saved automatically and follows the game window, including after
-restarting WDAutoJoin. Clicking is paused during a drag. Use the tray's
-**Сбросить положение баннера** item to restore the default position below the cards.
+restarting WDAutoJoin. Clicking is paused during a drag.
 
 WDAutoJoin measures the colored emblem area instead of the clicked pixel.
 If the selected card is already available, it clicks the emblem as soon as you
