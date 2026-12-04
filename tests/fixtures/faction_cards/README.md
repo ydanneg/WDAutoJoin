@@ -18,7 +18,7 @@ caused the detector to mistake the background for part of the emblem.
 Run the real-capture tests with:
 
 ```sh
-python -B -m unittest -v test_real_screenshots test_runtime
+python -B -m unittest -v tests.test_real_screenshots tests.test_runtime
 ```
 
 Expected states and approximate emblem coordinates are annotated in the tests;

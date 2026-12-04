@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wd-autojoin"
+version = "0.0.0"
+description = "Faction auto-joiner for WarDogs on Windows"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "Pillow",
+    "pynput; sys_platform == 'win32'",
+    "pystray; sys_platform == 'win32'",
+    "pywin32; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+build = ["pyinstaller"]
+
+[project.gui-scripts]
+wd-autojoin = "wd_autojoin.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

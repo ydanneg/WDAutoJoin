@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from join_click import Input, JoinClick, mouse_button_sender
+from wd_autojoin.join_click import Input, JoinClick, mouse_button_sender
 
 
 class JoinClickTests(unittest.TestCase):

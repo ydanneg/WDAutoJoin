@@ -1,31 +1,11 @@
 """Regression tests against actual faction cards supplied by the user."""
-from pathlib import Path
 import unittest
 
 from PIL import Image
 
-from card_detection import CardWatch, detect_cards
+from wd_autojoin.card_detection import CardWatch, detect_cards
 
-
-FIXTURES = Path(__file__).parent / 'tests' / 'fixtures' / 'faction_cards'
-STATES = {
-    'b0r1g0': (False, True, False),
-    'b1r0g0': (True, False, False),
-    'b1r0g1': (True, False, True),
-    'b1r1g1': (True, True, True),
-}
-# Annotated independently of the detector, in the cropped screenshots.
-CARD_CENTERS = ((120, 200), (320, 200), (520, 200))
-EMBLEM_BOXES = ((68, 120, 174, 226), (260, 120, 380, 226), (468, 120, 574, 226))
-
-
-def load_capture(name, scale=1):
-    with Image.open(FIXTURES / f'{name}.png') as source:
-        image = source.convert('RGB')
-    if scale != 1:
-        image = image.resize((round(image.width * scale), round(image.height * scale)),
-                             Image.Resampling.LANCZOS)
-    return image
+from tests.helpers import CARD_CENTERS, EMBLEM_BOXES, STATES, load_capture
 
 
 class RealScreenshotTests(unittest.TestCase):

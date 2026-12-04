@@ -53,7 +53,7 @@ may be selected by that initial click.
 ## Build on your Windows PC
 
 Install Python 3.12 with its launcher, then run `build.bat` from this folder.
-The script installs dependencies from `requirements.txt`, including PyInstaller, then creates
+The script installs the project and its build dependencies from `pyproject.toml`, then creates
 `dist\WDAutoJoin.exe`. Close any previously running instance before starting
 the rebuilt executable. Settings and logs are in `%APPDATA%\WDAutoJoin`.
 Existing settings from `%APPDATA%\WardogsClicker` are copied automatically on
@@ -79,15 +79,46 @@ Tags use `vMAJOR.MINOR.PATCH`; the first release is `v0.0.1`.
 Download the executable from the repository's
 [Releases page](https://github.com/ydanneg/WDAutoJoin/releases).
 
+## Development
+
+The project uses a `src` layout to keep application code separate from tests and
+build tools:
+
+```text
+src/wd_autojoin/       Application package
+    __main__.py       Python module entry point
+    app.py            Windows UI, tray, and runtime loop
+    card_detection.py Faction card detection and monitoring
+    join_click.py     Non-blocking Windows click handling
+tests/                Unit and regression tests, helpers, and screenshot fixtures
+scripts/build.py      Versioned Windows executable build
+pyproject.toml        Package metadata and dependencies
+```
+
+Create a virtual environment and install the project in editable mode:
+
+```sh
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -e ".[build]"
+```
+
+On Windows, run `python -m wd_autojoin` or the installed `wd-autojoin` command.
+PyInstaller is an optional build dependency, separate from the app's runtime
+dependencies. `requirements.txt` remains a shortcut for the same editable install.
+The package's development version is `0.0.0`; executable release versions continue
+to come from Git tags.
+
 ## Portable tests
 
-With Pillow installed, run `python -B -m unittest discover -v`.
+After installing the project as above, run `python -B -m unittest discover -v`.
 These tests exercise synthetic faction dialogs at several scales, selection
 on blank portions of cards, hover backgrounds, availability transitions and
 disappearing menus, click timing and cancellation, and the app loop with simulated
 Windows input. Cropped real screenshots in `tests/fixtures/faction_cards` also
 check all three teams at four scales, every pair of captured states, transient
 availability, and actual app-loop click decisions with simulated input. Run just
-these regressions with `python -B -m unittest -v test_real_screenshots test_runtime`.
+these regressions with
+`python -B -m unittest -v tests.test_real_screenshots tests.test_runtime`.
 These tests do not validate native Windows hooks, capture, overlays, or behavior
 inside the actual game.

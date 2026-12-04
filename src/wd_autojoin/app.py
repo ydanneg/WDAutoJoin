@@ -6,8 +6,8 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from math import ceil
 
-from card_detection import CardWatch, detect_cards
-from join_click import JoinClick, mouse_button_sender
+from .card_detection import CardWatch, detect_cards
+from .join_click import JoinClick, mouse_button_sender
 
 TEAMS = ("Синяя", "Красная", "Зелёная")
 BRIGHT = ((74, 173, 226), (242, 74, 55), (27, 210, 76))

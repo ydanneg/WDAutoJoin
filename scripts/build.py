@@ -74,7 +74,8 @@ def main():
         sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
         '--onefile', '--windowed', '--name', 'WDAutoJoin',
         '--version-file', str(resource_path), '--distpath', args.distpath,
-        'wd_autojoin.py',
+        '--paths', str(ROOT / 'src'),
+        str(ROOT / 'src' / 'wd_autojoin' / '__main__.py'),
     ], cwd=ROOT, check=True)
 
 

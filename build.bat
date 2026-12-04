@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-py -m pip install -r requirements.txt || exit /b 1
+py -m pip install -e ".[build]" || exit /b 1
 if "%~1"=="" (
     py scripts\build.py || exit /b 1
 ) else (

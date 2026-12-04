@@ -1,0 +1,1 @@
+"""WDAutoJoin regression tests."""

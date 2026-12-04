@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from wd_autojoin import settings_path
+from wd_autojoin.app import settings_path
 
 
 class SettingsMigrationTests(unittest.TestCase):

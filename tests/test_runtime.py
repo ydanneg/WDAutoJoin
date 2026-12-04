@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from join_click import Input
-from test_card_detection import dialog
-from test_real_screenshots import CARD_CENTERS, EMBLEM_BOXES, load_capture
-from wd_autojoin import BRIGHT, main
+from wd_autojoin.app import BRIGHT, main
+from wd_autojoin.join_click import Input
+
+from tests.helpers import CARD_CENTERS, EMBLEM_BOXES, dialog, load_capture
 
 
 class RuntimeTests(unittest.TestCase):
@@ -127,12 +127,12 @@ class RuntimeTests(unittest.TestCase):
                 patch.dict('os.environ', {'APPDATA': temporary}), \
                 patch.dict('sys.modules', modules), \
                 patch.object(ctypes, 'windll', SimpleNamespace(user32=user32), create=True), \
-                patch('wd_autojoin.settings_path', return_value=Path(temporary) / 'settings.json'), \
-                patch('wd_autojoin.logging.basicConfig'), \
-                patch('wd_autojoin.logging.exception') as errors, \
+                patch('wd_autojoin.app.settings_path', return_value=Path(temporary) / 'settings.json'), \
+                patch('wd_autojoin.app.logging.basicConfig'), \
+                patch('wd_autojoin.app.logging.exception') as errors, \
                 patch('PIL.ImageGrab.grab', side_effect=lambda bbox, **kwargs: screen[0].crop(bbox)), \
-                patch('join_click.monotonic', side_effect=lambda: now[0]), \
-                patch('card_detection.monotonic', side_effect=lambda: now[0]):
+                patch('wd_autojoin.join_click.monotonic', side_effect=lambda: now[0]), \
+                patch('wd_autojoin.card_detection.monotonic', side_effect=lambda: now[0]):
             main()
         tk.messagebox.showerror.assert_not_called()
         errors.assert_not_called()
