@@ -48,6 +48,26 @@ The script installs dependencies from `requirements.txt`, including PyInstaller,
 `dist\WardogsClicker.exe`. Close any previously running clicker before starting
 the rebuilt executable. Settings and logs are in `%APPDATA%\WardogsClicker`.
 
+The build embeds the version from the current Git tag in the executable's Windows
+file and product metadata. Untagged local builds use `0.0.0`. To build a specific
+version locally, run `build.bat v0.0.1`.
+
+## GitHub releases
+
+Push a version tag such as `v0.0.1` to publish a release:
+
+```sh
+git tag v0.0.1
+git push origin main
+git push origin v0.0.1
+```
+
+The GitHub Actions workflow runs the tests on Windows, builds a 64-bit executable
+with the tag's version, and creates a release with `WardogsClicker.exe` attached.
+Tags use `vMAJOR.MINOR.PATCH`; the first release is `v0.0.1`.
+Download the executable from the repository's
+[Releases page](https://github.com/ydanneg/wardogs-clicker/releases).
+
 ## Portable tests
 
 With Pillow installed, run `python -B -m unittest -v test_card_detection test_overlay`.

@@ -1,0 +1,59 @@
+name: Release Windows executable
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -B -m unittest discover -v
+
+      - name: Verify Tk interface support
+        run: python -c "import tkinter; root = tkinter.Tk(); root.withdraw(); root.update(); root.destroy()"
+
+      - name: Build versioned executable
+        run: python scripts/build.py --tag "$env:RELEASE_TAG"
+
+      - name: Verify executable version
+        run: |
+          $expected = $env:RELEASE_TAG.Substring(1)
+          $info = (Get-Item dist/WardogsClicker.exe).VersionInfo
+          if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
+            throw "Executable version does not match release tag $env:RELEASE_TAG"
+          }
+
+      - name: Create release and upload executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >-
+          gh release create "$env:RELEASE_TAG" dist/WardogsClicker.exe
+          --verify-tag --title "Wardogs Clicker $env:RELEASE_TAG" --generate-notes
