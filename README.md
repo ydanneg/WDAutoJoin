@@ -6,7 +6,8 @@
 2. Hold **Ctrl+Alt and left-click anywhere inside the desired team card**.
    Black space, the emblem, and the player count all work, even when the team
    is unavailable. WDAutoJoin identifies the blue/red/green card row and
-   starts watching immediately. Release the keys and mouse button.
+   starts watching immediately. That exact point is remembered for automatic
+   clicks until you select a card again. Release the keys and mouse button.
 3. A colored **waiting banner centered below the cards** and the colored tray icon
    indicate that monitoring is active. No separate calibration or start
    hotkey is needed.
@@ -21,12 +22,14 @@ Its position is saved automatically and follows the game window, including after
 restarting WDAutoJoin. Clicking is paused during a drag.
 
 WDAutoJoin measures the colored emblem area instead of the clicked pixel.
-If the selected card is already available, it clicks the emblem as soon as you
+Automatic clicks use the point you selected, relative to the game window, so the
+point follows the window if it moves. Each new start replaces the remembered point.
+If the selected card is already available, it clicks that point as soon as you
 release the keys and mouse button, after confirming the card is still available.
 Otherwise, it waits for three consecutive available frames before clicking.
 Screen checks run every 20 ms plus capture/processing time.
-The cursor settles over the emblem, the left button is held for 60 ms, and the
-cursor is restored after release. The banner briefly hides during the click and
+The cursor settles over the remembered point, the left button is held for 60 ms,
+and the cursor is restored after release. The banner briefly hides during the click and
 returns with the updated attempt count. Sending a click does not stop monitoring:
 if the card stays available, WDAutoJoin retries after a 250 ms cooldown and
 three fresh available frames. With the cursor settling and 60 ms button hold,

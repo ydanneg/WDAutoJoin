@@ -125,11 +125,10 @@ def emblem_signal(image, box, team):
 
 
 class CardWatch:
-    def __init__(self, hwnd, team, layout, image):
+    def __init__(self, hwnd, team, layout, image, click_position):
         self.hwnd, self.team = hwnd, team
         self.window_size = image.size
-        l, t, r, b = layout.emblems[team]
-        self.click_position = ((l + r) // 2, (t + b) // 2)
+        self.click_position = click_position  # Game-client coordinates from selection.
         self.capture_box = (layout.cards[0][0], layout.cards[0][1],
                             layout.cards[2][2], layout.cards[2][3])
         left, top, _, _ = self.capture_box

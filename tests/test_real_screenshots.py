@@ -5,7 +5,7 @@ from PIL import Image
 
 from wd_autojoin.card_detection import CardWatch, detect_cards
 
-from tests.helpers import CARD_CENTERS, EMBLEM_BOXES, STATES, load_capture
+from tests.helpers import CARD_CENTERS, STATES, load_capture
 
 
 class RealScreenshotTests(unittest.TestCase):
@@ -24,23 +24,20 @@ class RealScreenshotTests(unittest.TestCase):
                         position = tuple(round(value * scale) for value in CARD_CENTERS[team])
                         layout = detect_cards(image, position)
                         self.assertEqual(layout.team_at(*position), team)
-                        watch = CardWatch(1, team, layout, image)
+                        watch = CardWatch(1, team, layout, image, position)
                         self.assertEqual(watch.ready, available)
                         self.assertEqual(watch.observe(image.crop(watch.capture_box), now=100),
                                          'click' if available else 'wait')
                         self.assertIsNone(watch.missing_since)
-                        # The automatic click must land on the actual emblem, not its hover fill.
-                        left, top, right, bottom = EMBLEM_BOXES[team]
-                        x, y = watch.click_position
-                        self.assertTrue(left * scale <= x < right * scale)
-                        self.assertTrue(top * scale <= y < bottom * scale)
+                        self.assertEqual(watch.click_position, position)
 
     def test_every_pair_of_captures_changes_only_the_selected_teams_click_decision(self):
         for initial, initial_states in STATES.items():
             for following, following_states in STATES.items():
                 for team in range(3):
                     with self.subTest(initial=initial, following=following, team=team):
-                        watch = CardWatch(1, team, self.layouts[initial], self.images[initial])
+                        watch = CardWatch(1, team, self.layouts[initial], self.images[initial],
+                                          CARD_CENTERS[team])
                         crop = self.images[following].crop(watch.capture_box)
                         # Reusing the original capture box also checks that hover changes
                         # do not look like missing cards or require recalibration.
@@ -64,14 +61,15 @@ class RealScreenshotTests(unittest.TestCase):
             layout = detect_cards(image, (1480, 740))
             for team, available in enumerate(expected):
                 with self.subTest(capture=name, team=team):
-                    watch = CardWatch(1, team, layout, image)
+                    position = (CARD_CENTERS[team][0] + 960, CARD_CENTERS[team][1] + 540)
+                    watch = CardWatch(1, team, layout, image, position)
                     self.assertEqual(watch.ready, available)
                     self.assertEqual(watch.observe(image.crop(watch.capture_box), now=100),
                                      'click' if available else 'wait')
                     self.assertIsNone(watch.missing_since)
 
     def test_green_flash_does_not_click_until_three_fresh_available_frames(self):
-        watch = CardWatch(1, 2, self.layouts['b1r0g0'], self.images['b1r0g0'])
+        watch = CardWatch(1, 2, self.layouts['b1r0g0'], self.images['b1r0g0'], CARD_CENTERS[2])
         dim = self.images['b1r0g0'].crop(watch.capture_box)
         bright = self.images['b1r0g1'].crop(watch.capture_box)
         frames = [dim, bright, bright, dim, bright, bright, bright]
@@ -80,7 +78,7 @@ class RealScreenshotTests(unittest.TestCase):
                          ['wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'click'])
 
     def test_green_becoming_unavailable_during_retry_never_clicks_again(self):
-        watch = CardWatch(1, 2, self.layouts['b1r0g1'], self.images['b1r0g1'])
+        watch = CardWatch(1, 2, self.layouts['b1r0g1'], self.images['b1r0g1'], CARD_CENTERS[2])
         bright = self.images['b1r0g1'].crop(watch.capture_box)
         dim = self.images['b1r0g0'].crop(watch.capture_box)
         self.assertEqual(watch.observe(bright, now=100), 'click')

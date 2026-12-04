@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 from wd_autojoin.app import BRIGHT, main
 from wd_autojoin.join_click import Input
 
-from tests.helpers import CARD_CENTERS, EMBLEM_BOXES, dialog, load_capture
+from tests.helpers import CARD_CENTERS, dialog, load_capture
 
 
 class RuntimeTests(unittest.TestCase):
@@ -24,13 +24,14 @@ class RuntimeTests(unittest.TestCase):
         ):
             with self.subTest(team=team):
                 self.exercise_wait_and_click(load_capture(inactive), load_capture(available),
-                                             CARD_CENTERS[team], EMBLEM_BOXES[team])
+                                             CARD_CENTERS[team])
 
-    def exercise_wait_and_click(self, inactive, available, selection, target_box=None):
+    def exercise_wait_and_click(self, inactive, available, selection):
         now = [100.0]
         screen = [inactive]
         foreground = [42]
         position = [(100, 100)]
+        window_origin = [(150, 90)]
         callbacks, key_states, events = {}, {}, []
         scheduled_delays = {}
         constants = """GWL_EXSTYLE WS_EX_NOACTIVATE WS_EX_TOOLWINDOW WS_EX_TRANSPARENT
@@ -46,7 +47,7 @@ class RuntimeTests(unittest.TestCase):
         gui.GetForegroundWindow.side_effect = lambda: foreground[0]
         gui.IsWindow.return_value = True
         gui.IsIconic.return_value = False
-        gui.ClientToScreen.return_value = (0, 0)
+        gui.ClientToScreen.side_effect = lambda hwnd, point: window_origin[0]
         gui.GetClientRect.return_value = (0, 0, *screen[0].size)
         gui.GetWindowRect.return_value = (0, 0, 320, 30)
         api.GetAsyncKeyState.side_effect = lambda key: key_states.get(key, 0)
@@ -85,7 +86,9 @@ class RuntimeTests(unittest.TestCase):
 
         def select(point):
             key_states.update({con.VK_CONTROL: 0x8000, con.VK_MENU: 0x8000})
-            mouse.Listener.call_args.kwargs['on_click'](*point, mouse.Button.left, True)
+            left, top = window_origin[0]
+            mouse.Listener.call_args.kwargs['on_click'](left + point[0], top + point[1],
+                                                       mouse.Button.left, True)
             callbacks['process_commands']()
             key_states.clear()
 
@@ -109,10 +112,8 @@ class RuntimeTests(unittest.TestCase):
             self.assertGreaterEqual(events[1][0] - events[0][0], .06)
             self.assertLess(events[1][0] - events[0][0], .10)
             self.assertEqual(events[0][2], events[1][2])
-            if target_box is not None:
-                left, top, right, bottom = target_box
-                x, y = events[0][2]
-                self.assertTrue(left <= x < right and top <= y < bottom)
+            target = (window_origin[0][0] + selection[0], window_origin[0][1] + selection[1])
+            self.assertEqual(events[0][2], target)
             self.assertEqual(position[0], (100, 100))
             self.assertIn('ожидание (1)', banner_text())
             self.assertGreater(len(gui.SetWindowPos.call_args_list), show_call_count)
@@ -121,9 +122,11 @@ class RuntimeTests(unittest.TestCase):
             advance_until(lambda: '(2)' in banner_text())
             self.assertIn('ожидание (2)', banner_text())
             self.assertEqual([event[1] for event in events], [2, 4, 2, 4])
+            self.assertEqual([event[2] for event in events], [target] * 4)
             self.assertGreaterEqual(events[2][0] - events[1][0], .25)
             self.assertLess(events[2][0] - events[0][0], .65)
             # Switching apps must prevent further presses.
+            window_origin[0] = (-640, 80)
             foreground[0] = 43
             for _ in range(30):
                 step()
@@ -133,6 +136,7 @@ class RuntimeTests(unittest.TestCase):
             foreground[0] = 42
             advance_until(lambda: events[-1][1] == 2)
             self.assertEqual(events[-1][1], 2)
+            self.assertEqual(events[-1][2], (-640 + selection[0], 80 + selection[1]))
             foreground[0] = 43
             step()
             self.assertEqual(events[-1][1], 4)
@@ -144,12 +148,22 @@ class RuntimeTests(unittest.TestCase):
                     next(iter(keyboard.GlobalHotKeys.call_args.args[0].values()))()
                     callbacks['process_commands']()
                 screen[0] = inactive
-                select(selection)
+                new_point = (selection[0] + (5 if stopped else -5), selection[1] + 7)
+                select(new_point)
                 self.assertIn('ожидание (0)', banner_text())
                 previous_events = len(events)
                 screen[0] = available
                 advance_until(lambda: 'ожидание (1)' in banner_text())
                 self.assertEqual(len(events), previous_events + 2)
+                advance_until(lambda: 'ожидание (2)' in banner_text())
+                self.assertEqual(len(events), previous_events + 4)
+                target = (-640 + new_point[0], 80 + new_point[1])
+                self.assertEqual([event[2] for event in events[previous_events:]], [target] * 4)
+
+        def capture(bbox, **kwargs):
+            left, top = window_origin[0]
+            l, t, r, b = bbox
+            return screen[0].crop((l - left, t - top, r - left, b - top))
 
         root.mainloop.side_effect = scenario
         modules = {'tkinter': tk, 'pynput': SimpleNamespace(keyboard=keyboard, mouse=mouse),
@@ -161,7 +175,7 @@ class RuntimeTests(unittest.TestCase):
                 patch('wd_autojoin.app.settings_path', return_value=Path(temporary) / 'settings.json'), \
                 patch('wd_autojoin.app.logging.basicConfig'), \
                 patch('wd_autojoin.app.logging.exception') as errors, \
-                patch('PIL.ImageGrab.grab', side_effect=lambda bbox, **kwargs: screen[0].crop(bbox)), \
+                patch('PIL.ImageGrab.grab', side_effect=capture), \
                 patch('wd_autojoin.join_click.monotonic', side_effect=lambda: now[0]), \
                 patch('wd_autojoin.card_detection.monotonic', side_effect=lambda: now[0]):
             main()

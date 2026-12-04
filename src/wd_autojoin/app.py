@@ -279,7 +279,7 @@ def main():
         if win32gui.GetForegroundWindow() != hwnd or client(hwnd) != bounds:
             raise ValueError("Окно изменилось. Нажмите на карточку ещё раз.")
         team = layout.team_at(*position)
-        watch = CardWatch(hwnd, team, layout, image)
+        watch = CardWatch(hwnd, team, layout, image, position)
         attempts = 0
         show_watch()
         if watch.ready:

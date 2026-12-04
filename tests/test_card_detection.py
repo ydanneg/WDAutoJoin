@@ -43,8 +43,9 @@ class DetectionTests(unittest.TestCase):
     def make_watch(self, team, levels=None, scale=1):
         image, boxes = dialog(scale, levels=levels)
         l, t, r, b = boxes[team]
-        layout = detect_cards(image, ((l + r) // 2, (t + b) // 2))
-        watch = CardWatch(1, team, layout, image)
+        position = ((l + r) // 2, (t + b) // 2)
+        layout = detect_cards(image, position)
+        watch = CardWatch(1, team, layout, image, position)
         return watch, image
 
     def test_already_available_selection_clicks_on_first_fresh_frame(self):
@@ -84,15 +85,15 @@ class DetectionTests(unittest.TestCase):
                 self.assertFalse(watch.ready)
                 self.assertEqual([watch.observe(crop) for _ in range(3)], ['wait', 'wait', 'click'])
 
-    def test_watch_uses_selected_emblem_center_and_captured_window_size(self):
+    def test_watch_remembers_exact_selected_point_and_captured_window_size(self):
         for scale in (.5, 1, 1.5):
             image, boxes = dialog(scale)
             for team, (l, t, r, b) in enumerate(boxes):
                 with self.subTest(scale=scale, team=team):
-                    layout = detect_cards(image, (l + 8, b - 8))
-                    watch = CardWatch(1, team, layout, image)
-                    el, et, er, eb = layout.emblems[team]
-                    self.assertEqual(watch.click_position, ((el + er) // 2, (et + eb) // 2))
+                    position = (l + 8, b - 8)
+                    layout = detect_cards(image, position)
+                    watch = CardWatch(1, team, layout, image, position)
+                    self.assertEqual(watch.click_position, position)
                     self.assertEqual(watch.window_size, image.size)
 
     def test_waits_indefinitely_when_dim_then_requires_three_bright_frames(self):
