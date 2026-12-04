@@ -1,11 +1,11 @@
-# Wardogs Clicker (Windows)
+# WDAutoJoin (Windows)
 
 ## Pick a card and wait
 
-1. Run `WardogsClicker.exe` and open the game's faction selection screen.
+1. Run `WDAutoJoin.exe` and open the game's faction selection screen.
 2. Hold **Ctrl+Alt and left-click anywhere inside the desired team card**.
    Black space, the emblem, and the player count all work, even when the team
-   is unavailable. The clicker identifies the blue/red/green card row and
+   is unavailable. WDAutoJoin identifies the blue/red/green card row and
    starts watching immediately. Release the keys and mouse button.
 3. A colored **waiting banner centered below the cards** and the colored tray icon
    indicate that monitoring is active. No separate calibration or start
@@ -13,10 +13,10 @@
 
 Drag the banner with the left mouse button to place it anywhere on your screens.
 Its position is saved automatically and follows the game window, including after
-restarting the clicker. Clicking is paused during a drag. Use the tray's
+restarting WDAutoJoin. Clicking is paused during a drag. Use the tray's
 **Сбросить положение баннера** item to restore the default position below the cards.
 
-The clicker measures the colored emblem area instead of the clicked pixel.
+WDAutoJoin measures the colored emblem area instead of the clicked pixel.
 If the selected card is already available, it clicks the emblem as soon as you
 release the keys and mouse button, after confirming the card is still available.
 Otherwise, it waits for three consecutive available frames, clicks once and stops.
@@ -45,8 +45,10 @@ may be selected by that initial click.
 
 Install Python 3.12 with its launcher, then run `build.bat` from this folder.
 The script installs dependencies from `requirements.txt`, including PyInstaller, then creates
-`dist\WardogsClicker.exe`. Close any previously running clicker before starting
-the rebuilt executable. Settings and logs are in `%APPDATA%\WardogsClicker`.
+`dist\WDAutoJoin.exe`. Close any previously running instance before starting
+the rebuilt executable. Settings and logs are in `%APPDATA%\WDAutoJoin`.
+Existing settings from `%APPDATA%\WardogsClicker` are copied automatically on
+first launch, preserving your shortcuts and banner position.
 
 The build embeds the version from the current Git tag in the executable's Windows
 file and product metadata. Untagged local builds use `0.0.0`. To build a specific
@@ -63,10 +65,10 @@ git push origin v0.0.1
 ```
 
 The GitHub Actions workflow runs the tests on Windows, builds a 64-bit executable
-with the tag's version, and creates a release with `WardogsClicker.exe` attached.
+with the tag's version, and creates a release with `WDAutoJoin.exe` attached.
 Tags use `vMAJOR.MINOR.PATCH`; the first release is `v0.0.1`.
 Download the executable from the repository's
-[Releases page](https://github.com/ydanneg/wardogs-clicker/releases).
+[Releases page](https://github.com/ydanneg/WDAutoJoin/releases).
 
 ## Portable tests
 

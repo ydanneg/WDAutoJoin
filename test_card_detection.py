@@ -3,7 +3,7 @@ import unittest
 from PIL import Image, ImageDraw
 
 from card_detection import CardWatch, detect_cards
-from wardogs_clicker import BRIGHT
+from wd_autojoin import BRIGHT
 
 DIM = ((21, 52, 74), (71, 23, 17), (11, 53, 27))
 

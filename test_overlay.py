@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from wardogs_clicker import BANNER_SIZE, banner_position, keep_banner_visible
+from wd_autojoin import BANNER_SIZE, banner_position, keep_banner_visible
 
 
 class OverlayPositionTests(unittest.TestCase):

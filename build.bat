@@ -7,4 +7,4 @@ if "%~1"=="" (
 ) else (
     py scripts\build.py --tag "%~1" || exit /b 1
 )
-echo Built dist\WardogsClicker.exe
+echo Built dist\WDAutoJoin.exe

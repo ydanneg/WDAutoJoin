@@ -45,7 +45,7 @@ jobs:
       - name: Verify executable version
         run: |
           $expected = $env:RELEASE_TAG.Substring(1)
-          $info = (Get-Item dist/WardogsClicker.exe).VersionInfo
+          $info = (Get-Item dist/WDAutoJoin.exe).VersionInfo
           if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
             throw "Executable version does not match release tag $env:RELEASE_TAG"
           }
@@ -55,5 +55,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: >-
-          gh release create "$env:RELEASE_TAG" dist/WardogsClicker.exe
-          --verify-tag --title "Wardogs Clicker $env:RELEASE_TAG" --generate-notes
+          gh release create "$env:RELEASE_TAG" dist/WDAutoJoin.exe
+          --verify-tag --title "WDAutoJoin $env:RELEASE_TAG" --generate-notes

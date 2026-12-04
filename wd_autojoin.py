@@ -1,4 +1,4 @@
-"""WarDogs faction picker for Windows."""
+"""WDAutoJoin faction auto-joiner for WarDogs on Windows."""
 import json
 import logging
 import os
@@ -36,6 +36,16 @@ def pynput_binding(chord):
     return "+".join(f"<{key.lower()}>" for key in chord.split("+"))
 
 
+def settings_path(appdata):
+    folder = Path(appdata) / "WDAutoJoin"
+    folder.mkdir(parents=True, exist_ok=True)
+    current = folder / "settings.json"
+    legacy = Path(appdata) / "WardogsClicker" / "settings.json"
+    if not current.exists() and legacy.is_file():
+        current.write_bytes(legacy.read_bytes())
+    return current
+
+
 def main():
     import ctypes
     from ctypes import wintypes
@@ -54,10 +64,9 @@ def main():
     import win32con
     import win32gui
 
-    folder = Path(os.environ["APPDATA"]) / "WardogsClicker"
-    folder.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(filename=folder / "clicker.log", encoding="utf-8", level=logging.ERROR)
-    config_path = folder / "settings.json"
+    config_path = settings_path(os.environ["APPDATA"])
+    folder = config_path.parent
+    logging.basicConfig(filename=folder / "wdautojoin.log", encoding="utf-8", level=logging.ERROR)
     commands = SimpleQueue()
     watch = None
     overlay_position = None
@@ -142,7 +151,7 @@ def main():
         return image
 
     tray = pystray.Icon(
-        "WardogsClicker", icon_image((135, 135, 135)), "WarDogs · выключен",
+        "WDAutoJoin", icon_image((135, 135, 135)), "WDAutoJoin · выключен",
         pystray.Menu(
             pystray.MenuItem("Настройка клавиш…", lambda: commands.put(("settings",))),
             pystray.MenuItem("Сбросить положение баннера", lambda: commands.put(("reset_overlay",))),
@@ -153,7 +162,7 @@ def main():
     tray.run_detached()
 
     def notify(message):
-        tray.notify(message, "WarDogs Clicker")
+        tray.notify(message, "WDAutoJoin")
 
     def stop(reason=None):
         nonlocal watch, overlay_position, drag_origin
@@ -161,11 +170,11 @@ def main():
         if watch is not None:
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
             tray.icon = icon_image((135, 135, 135))
-            tray.title = "WarDogs · выключен"
+            tray.title = "WDAutoJoin · выключен"
         watch = None
         overlay_position = None
         if reason:
-            tray.title = f"WarDogs · {reason}"
+            tray.title = f"WDAutoJoin · {reason}"
             notify(reason)
 
     def client(hwnd):
@@ -210,7 +219,7 @@ def main():
                 save()
         except Exception:
             logging.exception("Could not save banner position")
-            notify("Не удалось сохранить положение баннера. См. clicker.log.")
+            notify("Не удалось сохранить положение баннера. См. wdautojoin.log.")
         finally:
             drag_origin = None
 
@@ -248,7 +257,7 @@ def main():
         # Avoid recreating the native tray icon on every screen sample.
         if overlay_position is None:
             tray.icon = icon_image(BRIGHT[team])
-        tray.title = f"WarDogs · {status}"
+        tray.title = f"WDAutoJoin · {status}"
         if drag_origin is None:
             indicator = banner_position(client(watch.hwnd), watch.capture_box, overlay_offset)
             if overlay_position != indicator:
@@ -286,7 +295,7 @@ def main():
             win32gui.ShowWindow(overlay, win32con.SW_HIDE)
             overlay_position = None
         drag_origin = None
-        tray.title = f"WarDogs · {TEAMS[team]} · пауза: вернитесь в игру"
+        tray.title = f"WDAutoJoin · {TEAMS[team]} · пауза: вернитесь в игру"
 
     def tick():
         hwnd = watch.hwnd
@@ -384,7 +393,7 @@ def main():
             return
         stop()
         window = settings_window = tk.Toplevel(root)
-        window.title("WarDogs · Настройка клавиш")
+        window.title("WDAutoJoin · Настройка клавиш")
         window.resizable(False, False)
         panel = ttk.Frame(window, padding=16)
         panel.pack(fill="both", expand=True)
@@ -409,7 +418,7 @@ def main():
                 save()
             except OSError as error:
                 stop_shortcut, selection_modifier = previous
-                messagebox.showerror("WarDogs Clicker", str(error), parent=window)
+                messagebox.showerror("WDAutoJoin", str(error), parent=window)
                 return
             if stop_shortcut != previous[0]:
                 keys.stop()
@@ -451,7 +460,7 @@ def main():
                 tick()
             except Exception:
                 logging.exception("Color check failed")
-                stop("Ошибка чтения экрана. См. clicker.log.")
+                stop("Ошибка чтения экрана. См. wdautojoin.log.")
         root.after(60, check_color)
 
     try:
@@ -460,7 +469,7 @@ def main():
         root.mainloop()
     except Exception as error:
         logging.exception("Application failed")
-        messagebox.showerror("WarDogs Clicker", str(error))
+        messagebox.showerror("WDAutoJoin", str(error))
     finally:
         keys.stop()
         clicks.stop()

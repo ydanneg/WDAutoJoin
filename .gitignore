@@ -1,4 +1,4 @@
 /build/
 /dist/
-/WardogsClicker.spec
+/*.spec
 /.venv/

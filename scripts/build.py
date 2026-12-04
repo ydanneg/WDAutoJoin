@@ -31,11 +31,11 @@ def version_info(tag):
   kids=[
     StringFileInfo([
       StringTable('040904B0', [
-        StringStruct('FileDescription', 'Wardogs Clicker'),
+        StringStruct('FileDescription', 'WDAutoJoin'),
         StringStruct('FileVersion', {version!r}),
-        StringStruct('InternalName', 'WardogsClicker'),
-        StringStruct('OriginalFilename', 'WardogsClicker.exe'),
-        StringStruct('ProductName', 'Wardogs Clicker'),
+        StringStruct('InternalName', 'WDAutoJoin'),
+        StringStruct('OriginalFilename', 'WDAutoJoin.exe'),
+        StringStruct('ProductName', 'WDAutoJoin'),
         StringStruct('ProductVersion', {version!r})
       ])
     ]),
@@ -72,9 +72,9 @@ def main():
     resource_path.write_text(resource, encoding='utf-8')
     subprocess.run([
         sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
-        '--onefile', '--windowed', '--name', 'WardogsClicker',
+        '--onefile', '--windowed', '--name', 'WDAutoJoin',
         '--version-file', str(resource_path), '--distpath', args.distpath,
-        'wardogs_clicker.py',
+        'wd_autojoin.py',
     ], cwd=ROOT, check=True)
 
 

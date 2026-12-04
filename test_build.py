@@ -20,7 +20,9 @@ class ReleaseVersionTests(unittest.TestCase):
         values = {item.name: item.val for item in strings}
         self.assertEqual(values['FileVersion'], '0.0.1')
         self.assertEqual(values['ProductVersion'], '0.0.1')
-        self.assertEqual(values['OriginalFilename'], 'WardogsClicker.exe')
+        self.assertEqual(values['OriginalFilename'], 'WDAutoJoin.exe')
+        self.assertEqual(values['ProductName'], 'WDAutoJoin')
+        self.assertEqual(values['FileDescription'], 'WDAutoJoin')
 
     def test_versions_with_or_without_v_prefix(self):
         self.assertEqual(parse_version('v0.0.1'), (0, 0, 1))
