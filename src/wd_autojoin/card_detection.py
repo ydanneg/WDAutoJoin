@@ -15,15 +15,17 @@ from .localization import tr
 
 def color_team(rgb):
     r, g, b = rgb
-    # Exclude grey borders and the low-saturation hover backgrounds.
-    if b >= 25 and b > 1.25 * g and b > 2.7 * r and g > 1.5 * r:
+    # Channel differences survive a brightness offset. Ratios of raw channels
+    # do not: a raised black level used to make bright emblems disappear.
+    chroma = max(rgb) - min(rgb)
+    if chroma < 8:
+        return None
+    # Allow the top two channels to clip together under increased contrast.
+    if b >= g > r and g - r >= chroma * .3:
         return 0
-    if r >= 25 and r > 2.5 * g and r > 2.5 * b:
+    if r > max(g, b) and abs(g - b) <= chroma * .35:
         return 1
-    # Green's hover fill is also green, but has much more blue relative to
-    # green than either the dim or available emblem. Including that fill
-    # enlarges the detected emblem and makes its median brightness too low.
-    if g >= 25 and g > 1.7 * r and g > 1.9 * b:
+    if g > b >= r and b - r <= chroma * .6:
         return 2
     return None
 
@@ -60,32 +62,27 @@ def detect_cards(image, position):
     if scale < 1:
         small = small.resize((round(image.width * scale), round(image.height * scale)))
     sx, sy = small.width / image.width, small.height / image.height
-    rows = [[[] for _ in range(small.height)] for _ in range(3)]
+    # A hover fill has the emblem's hue. Search several color-strength bands
+    # so both a dim emblem and a bright emblem over a hover fill can be found.
+    thresholds = (8, 24, 48, 80, 120)
+    rows = [[[[] for _ in range(small.height)] for _ in thresholds] for _ in range(3)]
     pixels = small.load()
     for y in range(small.height):
         for x in range(small.width):
             team = color_team(pixels[x, y])
             if team is not None:
-                rows[team][y].append(x)
+                chroma = max(pixels[x, y]) - min(pixels[x, y])
+                for threshold, team_rows in zip(thresholds, rows[team]):
+                    if chroma < threshold:
+                        break
+                    team_rows[y].append(x)
     candidates = []
-    for team_rows in rows:
-        boxes = []
-        for band in groups([y for y, xs in enumerate(team_rows) if len(xs) >= 2], 3):
-            top, bottom = band[0], band[-1] + 1
-            height = bottom - top
-            if height < 10:
-                continue  # Player-count digits are not emblems.
-            columns = {}
-            for y in band:
-                for x in team_rows[y]:
-                    columns[x] = columns.get(x, 0) + 1
-            for span in groups(sorted(x for x, count in columns.items() if count >= 2),
-                               max(3, height * .35)):
-                left, right = span[0], span[-1] + 1
-                count = sum(columns[x] for x in span)
-                if .45 * height <= right - left <= 1.8 * height and count > height ** 2 * .08:
-                    boxes.append((count, (left, top, right, bottom)))
-        candidates.append([box for _, box in sorted(boxes, reverse=True)[:8]])
+    for team_bands in rows:
+        boxes = {}
+        for team_rows in team_bands:
+            for count, box in emblem_candidates(team_rows):
+                boxes[box] = max(count, boxes.get(box, 0))
+        candidates.append(sorted(boxes, key=boxes.get, reverse=True)[:8])
     layouts = []
     for emblems in product(*candidates):
         centers = [((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) for box in emblems]
@@ -115,13 +112,39 @@ def detect_cards(image, position):
     return max(layouts, key=lambda item: item[0])[1]
 
 
+def emblem_candidates(team_rows):
+    """Find emblem-sized shapes within one hue and color-strength band."""
+    for band in groups([y for y, xs in enumerate(team_rows) if len(xs) >= 2], 3):
+        top, bottom = band[0], band[-1] + 1
+        height = bottom - top
+        if height < 10:
+            continue  # Player-count digits are not emblems.
+        columns = {}
+        for y in band:
+            for x in team_rows[y]:
+                columns[x] = columns.get(x, 0) + 1
+        for span in groups(sorted(x for x, count in columns.items() if count >= 2),
+                           max(3, height * .35)):
+            left, right = span[0], span[-1] + 1
+            count = sum(columns[x] for x in span)
+            if .45 * height <= right - left <= 1.8 * height and count > height ** 2 * .08:
+                yield count, (left, top, right, bottom)
+
+
 def emblem_signal(image, box, team):
-    """Measure colored emblem pixels, ignoring black holes, text and cursor."""
+    """Measure emblem color strength independently of the raised black level."""
     crop = image.crop(box).convert('RGB')
     crop.thumbnail((64, 64))
     pixels = crop.load()
-    levels = [max(pixels[x, y]) for y in range(crop.height) for x in range(crop.width)
+    levels = [max(pixels[x, y]) - min(pixels[x, y])
+              for y in range(crop.height) for x in range(crop.width)
               if color_team(pixels[x, y]) == team]
+    if levels:
+        # Hover backgrounds share the emblem's hue, but have weaker color.
+        # Use the upper tenth to locate the emblem band without letting a
+        # handful of cursor pixels set the cutoff.
+        cutoff = sorted(levels)[int((len(levels) - 1) * .9)] * .6
+        levels = [level for level in levels if level >= cutoff]
     return (median(levels), len(levels)) if levels else (0, 0)
 
 
@@ -178,7 +201,7 @@ class CardWatch:
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT_SECONDS
         # A dim emblem remains recognizable: no exact RGB match or bright
-        # calibration is required. Ignore transitional brightness for clicking.
+        # calibration is required. Ignore transitional color strength for clicking.
         available = signals[self.team][0] >= AVAILABLE_LEVELS[self.team]
         if not available:
             self.initial_available = False

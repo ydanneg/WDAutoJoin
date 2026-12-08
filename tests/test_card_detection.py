@@ -30,6 +30,12 @@ class DetectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             detect_cards(image, (820, 600))
 
+    def test_yellow_region_cannot_replace_the_green_emblem(self):
+        image, boxes = dialog()
+        ImageDraw.Draw(image).rectangle(boxes[2], fill=(190, 200, 0))
+        with self.assertRaises(ValueError):
+            detect_cards(image, (820, 600))
+
     def test_window_layout_can_move_before_selection(self):
         image, _ = dialog(origin=(250, 200))
         self.assertEqual(detect_cards(image, (610, 350)).team_at(610, 350), 2)

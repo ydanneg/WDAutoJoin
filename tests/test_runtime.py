@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from wd_autojoin.app import BRIGHT, main
 from wd_autojoin.join_click import Input
 
-from tests.helpers import CARD_CENTERS, dialog, load_capture
+from tests.helpers import CARD_CENTERS, dialog, filter_capture, load_capture
 
 
 class RuntimeTests(unittest.TestCase):
@@ -29,6 +29,18 @@ class RuntimeTests(unittest.TestCase):
             with self.subTest(team=team):
                 self.exercise_wait_and_click(load_capture(inactive), load_capture(available),
                                              CARD_CENTERS[team])
+
+    def test_filtered_card_activation_sends_clicks_instead_of_losing_the_cards(self):
+        for team, inactive, available in (
+            (0, 'b0r1g0', 'b1r0g0'),
+            (1, 'b1r0g0', 'b0r1g0'),
+            (2, 'b1r0g0', 'b1r0g1'),
+        ):
+            with self.subTest(team=team):
+                self.exercise_wait_and_click(
+                    filter_capture(load_capture(inactive), gain=2, offset=-25),
+                    filter_capture(load_capture(available), gain=2, offset=-25),
+                    CARD_CENTERS[team])
 
     def exercise_wait_and_click(self, inactive, available, selection, language="en"):
         waiting = {"en": "waiting", "ru": "ожидание"}[language]

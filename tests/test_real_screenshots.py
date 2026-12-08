@@ -5,7 +5,7 @@ from PIL import Image
 
 from wd_autojoin.card_detection import CardWatch, detect_cards
 
-from tests.helpers import CARD_CENTERS, STATES, load_capture
+from tests.helpers import CARD_CENTERS, STATES, filter_capture, load_capture
 
 
 class RealScreenshotTests(unittest.TestCase):
@@ -88,6 +88,51 @@ class RealScreenshotTests(unittest.TestCase):
             self.assertIsNone(watch.missing_since)
         self.assertEqual([watch.observe(bright, now=now) for now in (111, 111.06, 111.12)],
                          ['wait', 'wait', 'click'])
+
+    def test_filtered_screenshots_preserve_detection_and_availability_at_multiple_scales(self):
+        filters = (
+            {'offset': 80},  # Raised black levels used to fail RGB ratios.
+            {'offset': -25},
+            {'gain': .6, 'offset': 20},
+            {'gain': 1.4, 'offset': 40},
+            {'gain': 1.6, 'offset': -40},
+            {'gain': 2, 'offset': -25},  # Bright blue clips to cyan.
+            {'gamma': .5},
+            {'gamma': 1.6},
+        )
+        for settings in filters:
+            for scale in (.5, 1, 1.5):
+                images = {name: filter_capture(load_capture(name, scale), **settings)
+                          for name in STATES}
+                positions = [tuple(round(value * scale) for value in point)
+                             for point in CARD_CENTERS]
+                for initial, initial_states in STATES.items():
+                    image = images[initial]
+                    with self.subTest(settings=settings, scale=scale, initial=initial):
+                        layout = detect_cards(image, positions[0])
+                    for following, following_states in STATES.items():
+                        for team, available in enumerate(following_states):
+                            with self.subTest(settings=settings, scale=scale, initial=initial,
+                                              following=following, team=team):
+                                self.assertEqual(layout.team_at(*positions[team]), team)
+                                watch = CardWatch(1, team, layout, image, positions[team])
+                                self.assertEqual(watch.ready, initial_states[team])
+                                crop = images[following].crop(watch.capture_box)
+                                expected = (['wait'] * 3 if not available else
+                                            ['click'] * 3 if initial_states[team] else
+                                            ['wait', 'wait', 'click'])
+                                self.assertEqual([watch.observe(crop, now=100 + index * .06)
+                                                  for index in range(3)], expected)
+                                self.assertIsNone(watch.missing_since)
+
+    def test_raised_brightness_does_not_make_an_unavailable_card_click(self):
+        for team, name in enumerate(('b0r1g0', 'b1r0g0', 'b1r0g0')):
+            with self.subTest(team=team):
+                image = self.images[name]
+                watch = CardWatch(1, team, self.layouts[name], image, CARD_CENTERS[team])
+                raised = filter_capture(image, offset=80).crop(watch.capture_box)
+                self.assertEqual([watch.observe(raised) for _ in range(4)], ['wait'] * 4)
+                self.assertIsNone(watch.missing_since)
 
 
 if __name__ == '__main__':

@@ -27,6 +27,10 @@ Its position is saved automatically and follows the game window, including after
 restarting WDAutoJoin. Clicking is paused during a drag.
 
 WDAutoJoin measures the colored emblem area instead of the clicked pixel.
+Detection uses differences between color channels, allowing brightness offsets
+and contrast or gamma changes without depending on exact RGB colors. It separates
+the emblem from the hover fill when checking whether a card is available. Filters
+that erase the emblem's color or crush it to black can still prevent detection.
 Automatic clicks use the point you selected, relative to the game window, so the
 point follows the window if it moves. Each new start replaces the remembered point.
 If the selected card is already available, it clicks that point as soon as you
@@ -86,7 +90,7 @@ POLL_INTERVAL_MS = 20
 ```
 
 The same file contains cursor settling times, the command-processing interval,
-the missing-card timeout, availability confirmation count and brightness
+the missing-card timeout, availability confirmation count and color-strength
 thresholds, banner dimensions, team colors, and shortcut choices. Durations use
 milliseconds except `DISAPPEAR_TIMEOUT_SECONDS`; frame counts and scheduling
 intervals must be positive integers. The values are embedded into the executable,
@@ -150,8 +154,10 @@ on blank portions of cards, hover backgrounds, availability transitions and
 disappearing menus, click timing and cancellation, and the app loop with simulated
 Windows input. Cropped real screenshots in `tests/fixtures/faction_cards` also
 check all three teams at four scales, every pair of captured states, transient
-availability, and actual app-loop click decisions with simulated input. Run just
-these regressions with
+availability, and actual app-loop click decisions with simulated input.
+Filtered copies of the captures also cover brightness, contrast, gamma, clipping,
+and transitions between unavailable and available cards.
+Run just these regressions with
 `python -B -m unittest -v tests.test_real_screenshots tests.test_runtime`.
 These tests do not validate native Windows hooks, capture, overlays, or behavior
 inside the actual game.

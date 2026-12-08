@@ -17,7 +17,7 @@ RELEASE_SETTLE_MS = 60
 RETRY_DELAY_MS = 250
 DISAPPEAR_TIMEOUT_SECONDS = 10.0
 AVAILABLE_FRAMES = 3  # Consecutive available samples required before clicking.
-AVAILABLE_LEVELS = (150, 156, 132)  # Blue, red, green emblem brightness thresholds.
+AVAILABLE_LEVELS = (80, 95, 90)  # Blue, red, green emblem channel-spread thresholds.
 
 # Banner, team colors, and shortcut choices.
 BANNER_SIZE = (320, 30)

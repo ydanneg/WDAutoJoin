@@ -63,3 +63,10 @@ def load_capture(name, scale=1):
         image = image.resize((round(image.width * scale), round(image.height * scale)),
                              Image.Resampling.LANCZOS)
     return image
+
+
+def filter_capture(image, gain=1, offset=0, gamma=1):
+    """Simulate a display filter's tonal changes, including channel clipping."""
+    lut = [max(0, min(255, round(gain * 255 * (value / 255) ** gamma + offset)))
+           for value in range(256)]
+    return image.point(lut * 3)
