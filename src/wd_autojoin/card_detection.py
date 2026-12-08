@@ -178,6 +178,7 @@ class CardWatch:
         self.matches = 0
         self.missing_since = None
         self.remaining = DISAPPEAR_TIMEOUT_SECONDS
+        self.retry_at = 0.0
 
     def clicked(self, now=None):
         """Keep watching after an attempt; retry only after fresh confirmation."""
@@ -194,6 +195,7 @@ class CardWatch:
                for (_, count), expected in zip(signals, self.counts)):
             self.initial_available = False
             self.matches = 0
+            self.retry_at = 0.0
             if self.missing_since is None:
                 self.missing_since = now
             self.remaining = max(0.0, DISAPPEAR_TIMEOUT_SECONDS - (now - self.missing_since))
@@ -205,7 +207,9 @@ class CardWatch:
         available = signals[self.team][0] >= AVAILABLE_LEVELS[self.team]
         if not available:
             self.initial_available = False
+            # A new opening must not inherit the previous attempt's cooldown.
+            self.retry_at = 0.0
         self.matches = self.matches + 1 if available and now >= self.retry_at else 0
-        # A card already available when selected needs only a fresh confirmation.
-        # After a dim/missing frame or focus loss, require all configured frames.
+        # The default confirms availability in this same frame. Additional
+        # consecutive frames can still be configured for slower confirmation.
         return 'click' if self.ready else 'wait'

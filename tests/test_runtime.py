@@ -117,7 +117,8 @@ class RuntimeTests(unittest.TestCase):
             expected_menu = {'en': ['Keyboard settings…', 'Stop', 'Exit'],
                              'ru': ['Настройка клавиш…', 'Остановить', 'Выход']}[language]
             self.assertEqual([call.args[0] for call in tray.MenuItem.call_args_list], expected_menu)
-            self.assertLessEqual(scheduled_delays['check_color'], 20)
+            self.assertLessEqual(scheduled_delays['check_color'], 10)
+            self.assertLessEqual(scheduled_delays['process_commands'], 10)
             # Start on an unavailable card with the ordinary selection gesture.
             select(selection)
             self.assertIn(f'{waiting} (0)', banner_text())
@@ -125,30 +126,31 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(events, [])
             screen[0] = available
             available_at = now[0]
-            for _ in range(3):
-                step()
-            self.assertEqual(events, [])  # Cursor settles before the press.
             hide_call_count = len(gui.ShowWindow.call_args_list)
             show_call_count = len(gui.SetWindowPos.call_args_list)
+            step()
+            # First available capture must move and press in this same callback.
+            self.assertEqual([event[1] for event in events], [2])
+            self.assertEqual(events[0][0], now[0])
             advance_until(lambda: len(events) == 2 and position[0] == (100, 100))
             self.assertEqual([event[1] for event in events], [2, 4])
-            self.assertLessEqual(events[0][0] - available_at, .15)
-            self.assertGreaterEqual(events[1][0] - events[0][0], .06)
-            self.assertLess(events[1][0] - events[0][0], .10)
+            self.assertLessEqual(events[0][0] - available_at, .012)
+            self.assertGreaterEqual(events[1][0] - events[0][0], .03)
+            self.assertLess(events[1][0] - events[0][0], .05)
             self.assertEqual(events[0][2], events[1][2])
             target = (window_origin[0][0] + selection[0], window_origin[0][1] + selection[1])
             self.assertEqual(events[0][2], target)
             self.assertEqual(position[0], (100, 100))
             self.assertIn(f'{waiting} (1)', banner_text())
             self.assertGreater(len(gui.SetWindowPos.call_args_list), show_call_count)
-            self.assertEqual(len(gui.ShowWindow.call_args_list), hide_call_count)
+            self.assertEqual(len(gui.ShowWindow.call_args_list), hide_call_count + 1)
             # A rejected join leaves the dialog up: keep watching and try again.
             advance_until(lambda: '(2)' in banner_text())
             self.assertIn(f'{waiting} (2)', banner_text())
             self.assertEqual([event[1] for event in events], [2, 4, 2, 4])
             self.assertEqual([event[2] for event in events], [target] * 4)
-            self.assertGreaterEqual(events[2][0] - events[1][0], .25)
-            self.assertLess(events[2][0] - events[0][0], .65)
+            self.assertGreaterEqual(events[2][0] - events[1][0], .125)
+            self.assertLess(events[2][0] - events[0][0], .325)
             # Switching apps must prevent further presses.
             window_origin[0] = (-640, 80)
             foreground[0] = 43
@@ -156,7 +158,7 @@ class RuntimeTests(unittest.TestCase):
                 step()
             self.assertEqual(len(events), 4)
             self.assertIn(f'{waiting} (2)', banner_text())
-            # Returning still needs fresh available frames; cancel a held click on focus loss.
+            # Returning uses a fresh capture; cancel a held click on focus loss.
             foreground[0] = 42
             advance_until(lambda: events[-1][1] == 2)
             self.assertEqual(events[-1][1], 2)
@@ -183,6 +185,15 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(len(events), previous_events + 4)
                 target = (-640 + new_point[0], 80 + new_point[1])
                 self.assertEqual([event[2] for event in events[previous_events:]], [target] * 4)
+            # An already available selection still waits for the user's held
+            # selection modifiers to be released, then presses on the next capture.
+            previous_events = len(events)
+            select(selection)
+            self.assertEqual(len(events), previous_events)
+            step()
+            self.assertEqual(len(events), previous_events + 1)
+            self.assertEqual(events[-1][1], 2)
+            self.assertEqual(events[-1][0], now[0])
             # Displayed shortcut text is localized; persisted modifier values are stable.
             tray.MenuItem.call_args_list[0].args[1]()
             callbacks['process_commands']()

@@ -1,7 +1,7 @@
 import ctypes
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from wd_autojoin.join_click import Input, JoinClick, mouse_button_sender
 
@@ -12,33 +12,32 @@ class JoinClickTests(unittest.TestCase):
         self.move, self.button = Mock(), Mock()
         self.click = JoinClick(lambda: (20, 30), self.move, self.button, lambda: self.now)
 
-    def test_game_has_time_to_see_press_and_release_before_cursor_is_restored(self):
+    def test_press_is_immediate_then_release_and_cursor_restore_are_separate(self):
+        events = []
+        self.move.side_effect = lambda point: events.append(('move', point))
+        self.button.side_effect = lambda down: events.append(('button', down))
         self.click.start((500, 600))
         self.move.assert_called_once_with((500, 600))
-        self.now = .05
-        self.assertFalse(self.click.advance())
-        self.button.assert_not_called()
-        self.now = .06
+        self.assertEqual(events, [('move', (500, 600)), ('button', True)])
+        self.now = .029
         self.assertFalse(self.click.advance())
         self.button.assert_called_once_with(True)
-        self.now = .119
-        self.assertFalse(self.click.advance())
-        self.button.assert_called_once_with(True)
-        self.now = .12
+        self.now = .03
         self.assertTrue(self.click.advance())
         self.assertEqual([call.args[0] for call in self.button.call_args_list], [True, False])
         self.move.assert_called_once_with((500, 600))
-        self.now = .179
+        self.now = .059
         self.assertFalse(self.click.advance())
         self.move.assert_called_once_with((500, 600))
-        self.now = .18
+        self.now = .06
         self.assertFalse(self.click.advance())
         self.move.assert_called_with((20, 30))
         self.assertFalse(self.click.active)
         self.assertFalse(self.click.advance())
 
-    def test_cancelling_before_press_never_sends_a_click(self):
-        self.click.start((500, 600))
+    def test_configured_settle_delay_can_still_be_cancelled_before_press(self):
+        with patch('wd_autojoin.join_click.MOVE_SETTLE_MS', 30):
+            self.click.start((500, 600))
         self.click.cancel()
         self.now = 10
         self.assertFalse(self.click.advance())
@@ -47,8 +46,6 @@ class JoinClickTests(unittest.TestCase):
 
     def test_cancelling_held_click_releases_and_restores_cursor_once(self):
         self.click.start((500, 600))
-        self.now = .07
-        self.click.advance()
         self.click.cancel()
         self.click.cancel()
         self.assertEqual([call.args[0] for call in self.button.call_args_list], [True, False])

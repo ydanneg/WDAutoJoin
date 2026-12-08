@@ -72,7 +72,7 @@ class DetectionTests(unittest.TestCase):
                 self.assertEqual(watch.observe(dim.crop(watch.capture_box)), 'wait')
                 self.assertFalse(watch.ready)
                 self.assertEqual([watch.observe(bright.crop(watch.capture_box)) for _ in range(3)],
-                                 ['wait', 'wait', 'click'])
+                                 ['click'] * 3)
 
     def test_other_available_teams_do_not_make_selected_dim_card_ready(self):
         watch, image = self.make_watch(2, (BRIGHT[0], BRIGHT[1], DIM[2]))
@@ -89,7 +89,7 @@ class DetectionTests(unittest.TestCase):
                 else:
                     self.assertEqual(watch.observe(Image.new('RGB', crop.size, 'black')), 'wait')
                 self.assertFalse(watch.ready)
-                self.assertEqual([watch.observe(crop) for _ in range(3)], ['wait', 'wait', 'click'])
+                self.assertEqual([watch.observe(crop) for _ in range(3)], ['click'] * 3)
 
     def test_watch_remembers_exact_selected_point_and_captured_window_size(self):
         for scale in (.5, 1, 1.5):
@@ -102,7 +102,7 @@ class DetectionTests(unittest.TestCase):
                     self.assertEqual(watch.click_position, position)
                     self.assertEqual(watch.window_size, image.size)
 
-    def test_waits_indefinitely_when_dim_then_requires_three_bright_frames(self):
+    def test_waits_indefinitely_when_dim_then_clicks_on_first_bright_frame(self):
         for team in range(3):
             with self.subTest(team=team):
                 watch, dim = self.make_watch(team)
@@ -110,30 +110,45 @@ class DetectionTests(unittest.TestCase):
                     self.assertEqual(watch.observe(dim.crop(watch.capture_box)), 'wait')
                 bright, _ = dialog(levels=BRIGHT)
                 crop = bright.crop(watch.capture_box)
-                self.assertEqual([watch.observe(crop) for _ in range(3)], ['wait', 'wait', 'click'])
+                self.assertEqual([watch.observe(crop) for _ in range(3)], ['click'] * 3)
 
-    def test_does_not_click_on_other_teams_brightness_or_transient_flash(self):
+    def test_only_selected_teams_available_frame_clicks_even_for_a_brief_opening(self):
         watch, dim = self.make_watch(2)
         other, _ = dialog(levels=(BRIGHT[0], BRIGHT[1], DIM[2]))
         self.assertEqual([watch.observe(other.crop(watch.capture_box)) for _ in range(5)], ['wait'] * 5)
         bright, _ = dialog(levels=BRIGHT)
-        self.assertEqual(watch.observe(bright.crop(watch.capture_box)), 'wait')
+        self.assertEqual(watch.observe(bright.crop(watch.capture_box)), 'click')
         self.assertEqual(watch.observe(dim.crop(watch.capture_box)), 'wait')
-        self.assertEqual(watch.observe(bright.crop(watch.capture_box)), 'wait')
+        self.assertEqual(watch.observe(bright.crop(watch.capture_box)), 'click')
 
-    def test_unsuccessful_green_attempt_retries_after_cooldown_and_fresh_frames(self):
+    def test_unsuccessful_green_attempt_retries_on_first_fresh_frame_after_cooldown(self):
         watch, _ = self.make_watch(2)
         bright, _ = dialog(levels=BRIGHT)
         crop = bright.crop(watch.capture_box)
         self.assertEqual([watch.observe(crop, now=now) for now in (100, 100.1, 100.2)],
-                         ['wait', 'wait', 'click'])
+                         ['click'] * 3)
         watch.clicked(now=100.2)
         self.assertFalse(watch.ready)
-        for now in (100.3, 100.4, 100.449):
+        for now in (100.25, 100.3, 100.324):
             self.assertEqual(watch.observe(crop, now=now), 'wait')
             self.assertFalse(watch.ready)
-        self.assertEqual([watch.observe(crop, now=now) for now in (100.451, 100.471, 100.491)],
-                         ['wait', 'wait', 'click'])
+        self.assertEqual([watch.observe(crop, now=now) for now in (100.326, 100.336, 100.346)],
+                         ['click'] * 3)
+
+    def test_new_opening_does_not_wait_for_previous_attempts_retry_cooldown(self):
+        for interruption in ('dim', 'missing', 'pause'):
+            with self.subTest(interruption=interruption):
+                watch, bright = self.make_watch(2, BRIGHT)
+                crop = bright.crop(watch.capture_box)
+                watch.clicked(now=100)
+                if interruption == 'pause':
+                    watch.pause()
+                else:
+                    dim, _ = dialog()
+                    frame = (dim.crop(watch.capture_box) if interruption == 'dim' else
+                             Image.new('RGB', crop.size, 'black'))
+                    self.assertEqual(watch.observe(frame, now=100.01), 'wait')
+                self.assertEqual(watch.observe(crop, now=100.02), 'click')
 
     def test_cards_disappearing_after_click_do_not_trigger_more_attempts(self):
         watch, bright = self.make_watch(2, BRIGHT)
@@ -152,18 +167,18 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(watch.observe(blank, now=110), 'stop')
         self.assertEqual(watch.remaining, 0)
 
-    def test_returning_cards_reset_timeout_and_bright_frame_streak(self):
+    def test_returning_cards_reset_timeout_and_click_on_first_available_frame(self):
         watch, image = self.make_watch(2)
         blank = Image.new('RGB', image.crop(watch.capture_box).size, 'black')
         bright, _ = dialog(levels=BRIGHT)
         bright = bright.crop(watch.capture_box)
-        self.assertEqual(watch.observe(bright, now=100), 'wait')
-        self.assertEqual(watch.observe(bright, now=101), 'wait')
+        self.assertEqual(watch.observe(bright, now=100), 'click')
+        self.assertEqual(watch.observe(bright, now=101), 'click')
         self.assertEqual(watch.observe(blank, now=102), 'wait')
         self.assertEqual(watch.observe(blank, now=111.9), 'wait')
-        self.assertEqual(watch.observe(bright, now=111.99), 'wait')
+        self.assertEqual(watch.observe(bright, now=111.99), 'click')
         self.assertIsNone(watch.missing_since)
-        self.assertEqual(watch.observe(bright, now=112), 'wait')
+        self.assertEqual(watch.observe(bright, now=112), 'click')
         self.assertEqual(watch.observe(bright, now=113), 'click')
         # A separate disappearance gets its own full ten-second allowance.
         self.assertEqual(watch.observe(blank, now=120), 'wait')
@@ -175,20 +190,20 @@ class DetectionTests(unittest.TestCase):
         image, _ = dialog(levels=(BRIGHT[0], BRIGHT[1], (20, 185, 66)))
         ImageDraw.Draw(image).rectangle((1180, 545, 1190, 555), fill='white')
         crop = image.crop(watch.capture_box)
-        self.assertEqual([watch.observe(crop) for _ in range(3)], ['wait', 'wait', 'click'])
+        self.assertEqual([watch.observe(crop) for _ in range(3)], ['click'] * 3)
 
-    def test_focus_pause_keeps_selection_and_requires_fresh_bright_frames(self):
+    def test_focus_pause_keeps_selection_and_clicks_on_first_fresh_available_frame(self):
         watch, _ = self.make_watch(2)
         bright, _ = dialog(levels=BRIGHT)
         crop = bright.crop(watch.capture_box)
-        self.assertEqual(watch.observe(crop, now=100), 'wait')
-        self.assertEqual(watch.observe(crop, now=101), 'wait')
+        self.assertEqual(watch.observe(crop, now=100), 'click')
+        self.assertEqual(watch.observe(crop, now=101), 'click')
         watch.pause()
         self.assertTrue(watch.paused)
         self.assertEqual(watch.team, 2)
         self.assertEqual(watch.hwnd, 1)
         self.assertEqual([watch.observe(crop, now=now) for now in (1000, 1001, 1002)],
-                         ['wait', 'wait', 'click'])
+                         ['click'] * 3)
         self.assertFalse(watch.paused)
 
     def test_focus_pause_resets_missing_card_timeout(self):

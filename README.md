@@ -35,23 +35,25 @@ Automatic clicks use the point you selected, relative to the game window, so the
 point follows the window if it moves. Each new start replaces the remembered point.
 If the selected card is already available, it clicks that point as soon as you
 release the keys and mouse button, after confirming the card is still available.
-Otherwise, it waits for three consecutive available frames before clicking.
-Screen checks run every 20 ms plus capture/processing time.
-The cursor settles over the remembered point, the left button is held for 60 ms,
-and the cursor is restored after release. The banner briefly hides during the click and
-returns with the updated attempt count. Sending a click does not stop monitoring:
-if the card stays available, WDAutoJoin retries after a 250 ms cooldown and
-three fresh available frames. With the cursor settling and 60 ms button hold,
-this allows roughly two attempts per second; capture and processing can add time.
+It reacts to the first captured frame showing the selected card as available,
+including brief openings. Screen checks run every 10 ms plus capture/processing
+time. The cursor moves to the remembered point and the left button is pressed in
+that same callback, with no extra confirmation or cursor-settling delay.
+The button is held for 30 ms, and the cursor is restored 30 ms after release.
+The banner briefly hides during the click and returns with the updated attempt
+count. Sending a click does not stop monitoring: if the card stays available,
+WDAutoJoin retries on the first available capture after a 125 ms cooldown.
+A new opening bypasses the previous attempt's cooldown. Repeat frequency also
+depends on capture and processing time.
 It does not treat sending input as a successful join.
 When the cards disappear, clicking pauses and the banner shows a countdown.
 Monitoring resumes if the cards return within ten seconds; it stops if they
 remain absent for ten continuous seconds. Each return resets that timeout
-and requires three fresh available frames before clicking. Opening the Windows
+and uses the first fresh available frame for clicking. Opening the Windows
 menu, showing the desktop, minimizing, or switching to another app pauses waiting
 and hides the banner. The selected card is remembered without a timeout while
-paused; no clicks are sent until you return to the game. Returning requires
-three fresh available frames and gives missing cards a new ten-second timeout.
+paused; no clicks are sent until you return to the game. Returning uses the first
+fresh available frame and gives missing cards a new ten-second timeout.
 Monitoring stops if the game window closes or changes size.
 **Ctrl+Alt+F10** or the tray's Stop item stops it manually.
 Select a card again to restart. The tray settings let you change the modifier
@@ -84,9 +86,11 @@ Edit `src/wd_autojoin/build_config.py`, then rebuild with `build.bat` or
 `python scripts/build.py`. For example:
 
 ```python
-BUTTON_HOLD_MS = 60
-RETRY_DELAY_MS = 250
-POLL_INTERVAL_MS = 20
+BUTTON_HOLD_MS = 30
+MOVE_SETTLE_MS = 0
+AVAILABLE_FRAMES = 1
+RETRY_DELAY_MS = 125
+POLL_INTERVAL_MS = 10
 ```
 
 The same file contains cursor settling times, the command-processing interval,

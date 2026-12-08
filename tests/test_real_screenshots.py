@@ -43,10 +43,8 @@ class RealScreenshotTests(unittest.TestCase):
                         # do not look like missing cards or require recalibration.
                         if not following_states[team]:
                             expected = ['wait'] * 4
-                        elif initial_states[team]:
-                            expected = ['click']
                         else:
-                            expected = ['wait', 'wait', 'click']
+                            expected = ['click']
                         actual = [watch.observe(crop, now=100 + index * .06)
                                   for index in range(len(expected))]
                         self.assertEqual(actual, expected)
@@ -68,14 +66,14 @@ class RealScreenshotTests(unittest.TestCase):
                                      'click' if available else 'wait')
                     self.assertIsNone(watch.missing_since)
 
-    def test_green_flash_does_not_click_until_three_fresh_available_frames(self):
+    def test_green_brief_openings_click_on_the_first_available_frame(self):
         watch = CardWatch(1, 2, self.layouts['b1r0g0'], self.images['b1r0g0'], CARD_CENTERS[2])
         dim = self.images['b1r0g0'].crop(watch.capture_box)
         bright = self.images['b1r0g1'].crop(watch.capture_box)
         frames = [dim, bright, bright, dim, bright, bright, bright]
         self.assertEqual([watch.observe(frame, now=100 + index * .06)
                           for index, frame in enumerate(frames)],
-                         ['wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'click'])
+                         ['wait', 'click', 'click', 'wait', 'click', 'click', 'click'])
 
     def test_green_becoming_unavailable_during_retry_never_clicks_again(self):
         watch = CardWatch(1, 2, self.layouts['b1r0g1'], self.images['b1r0g1'], CARD_CENTERS[2])
@@ -87,7 +85,7 @@ class RealScreenshotTests(unittest.TestCase):
             self.assertEqual(watch.observe(dim, now=now), 'wait')
             self.assertIsNone(watch.missing_since)
         self.assertEqual([watch.observe(bright, now=now) for now in (111, 111.06, 111.12)],
-                         ['wait', 'wait', 'click'])
+                         ['click'] * 3)
 
     def test_filtered_screenshots_preserve_detection_and_availability_at_multiple_scales(self):
         filters = (
@@ -118,9 +116,7 @@ class RealScreenshotTests(unittest.TestCase):
                                 watch = CardWatch(1, team, layout, image, positions[team])
                                 self.assertEqual(watch.ready, initial_states[team])
                                 crop = images[following].crop(watch.capture_box)
-                                expected = (['wait'] * 3 if not available else
-                                            ['click'] * 3 if initial_states[team] else
-                                            ['wait', 'wait', 'click'])
+                                expected = ['click' if available else 'wait'] * 3
                                 self.assertEqual([watch.observe(crop, now=100 + index * .06)
                                                   for index in range(3)], expected)
                                 self.assertIsNone(watch.missing_since)

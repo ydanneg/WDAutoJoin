@@ -49,6 +49,8 @@ class JoinClick:
         self.phase = "moving"
         self.move(target)
         self.deadline = self.clock() + MOVE_SETTLE_MS / 1000
+        # A zero settle time must press in this callback, not the next poll.
+        self.advance()
 
     def advance(self):
         """Return True exactly when a complete press/release was sent."""

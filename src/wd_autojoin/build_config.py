@@ -5,18 +5,18 @@ Saved user shortcuts take precedence over their defaults.
 """
 
 # UI scheduling: positive integer milliseconds between callbacks.
-POLL_INTERVAL_MS = 20
-COMMAND_INTERVAL_MS = 20
+POLL_INTERVAL_MS = 10
+COMMAND_INTERVAL_MS = 10
 
 # Join click: cursor settling, button-down duration, and settling after release.
-MOVE_SETTLE_MS = 60
-BUTTON_HOLD_MS = 60
-RELEASE_SETTLE_MS = 60
+MOVE_SETTLE_MS = 0  # Press in the detection callback immediately after moving.
+BUTTON_HOLD_MS = 30
+RELEASE_SETTLE_MS = 30
 
 # Monitoring: retry delay starts when the button is released.
-RETRY_DELAY_MS = 250
+RETRY_DELAY_MS = 125
 DISAPPEAR_TIMEOUT_SECONDS = 10.0
-AVAILABLE_FRAMES = 3  # Consecutive available samples required before clicking.
+AVAILABLE_FRAMES = 1  # React to the first available sample.
 AVAILABLE_LEVELS = (80, 95, 90)  # Blue, red, green emblem channel-spread thresholds.
 
 # Banner, team colors, and shortcut choices.
