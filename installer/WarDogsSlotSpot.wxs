@@ -1,0 +1,50 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="WARDOGS SlotSpot" Manufacturer="WARDOGS SlotSpot" Version="$(Version)"
+           UpgradeCode="53BE5829-7864-4F6F-8F84-838BB4EEA5A0" Scope="perUser">
+    <MajorUpgrade Schedule="afterInstallExecute"
+                  DowngradeErrorMessage="A newer version of WARDOGS SlotSpot is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="SlotSpotIcon" SourceFile="$(sys.SOURCEFILEDIR)..\src\WarDogsSlotSpot\Icons\App.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SlotSpotIcon" />
+
+    <UIRef Id="WarDogsSlotSpotSetup" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="WarDogsSlotSpot">
+          <Component Id="Application" Guid="2CEE1BF7-2623-42AD-AA2E-A336F5A1F8C8">
+            <File Id="ApplicationExe" Name="WarDogsSlotSpot.exe" Source="$(Executable)" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="9FD2584F-6D47-4779-972B-2BE338DE9AEE">
+        <Shortcut Id="StartMenuEntry" Name="WARDOGS SlotSpot" Target="[#ApplicationExe]"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\WarDogsSlotSpot" Name="Installed"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!-- The same registry identities carry over sign-in startup settings and ownership. -->
+    <Component Id="StartupEntry" Directory="INSTALLFOLDER" Guid="AE793C93-4AD3-4355-A24E-97438C19AFF8">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                     Name="WDAutoJoin" Type="string" Value="&quot;[#ApplicationExe]&quot;" KeyPath="yes" />
+    </Component>
+    <!-- Enable startup on a fresh install without resetting an existing choice. -->
+    <Component Id="StartupApproval" Directory="INSTALLFOLDER" NeverOverwrite="yes"
+               Guid="78E01EE0-A213-487E-8ACF-5646210B706C">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+                     Name="WDAutoJoin" Type="binary" Value="020000000000000000000000" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Complete" Title="WARDOGS SlotSpot">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="StartupEntry" />
+      <ComponentRef Id="StartupApproval" />
+    </Feature>
+  </Package>
+</Wix>

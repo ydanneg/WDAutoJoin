@@ -48,7 +48,7 @@ if ($Msi) {
 
 $publish = Join-Path $root 'build/publish'
 $dist = Join-Path $root 'dist'
-$project = Join-Path $root 'src/WDAutoJoin/WDAutoJoin.csproj'
+$project = Join-Path $root 'src/WarDogsSlotSpot/WarDogsSlotSpot.csproj'
 dotnet publish $project -c Release -r win-x64 --self-contained -o $publish `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded `
     "-p:Version=$version" "-p:FileVersion=$version" "-p:InformationalVersion=$version" `
@@ -57,13 +57,13 @@ if ($LASTEXITCODE -ne 0) {
     throw 'dotnet publish failed'
 }
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$exe = Join-Path $dist 'WDAutoJoin.exe'
-Copy-Item -LiteralPath (Join-Path $publish 'WDAutoJoin.exe') -Destination $exe -Force
+$exe = Join-Path $dist 'WarDogsSlotSpot.exe'
+Copy-Item -LiteralPath (Join-Path $publish 'WarDogsSlotSpot.exe') -Destination $exe -Force
 
 if ($Msi) {
     & $wix.Source build -arch x64 -pdbtype none -ext WixToolset.UI.wixext/6.0.2 `
-        -d "Version=$version" -d "Executable=$exe" -o (Join-Path $dist 'WDAutoJoin.msi') `
-        (Join-Path $root 'installer/WDAutoJoin.wxs') (Join-Path $root 'installer/setup-ui.wxs')
+        -d "Version=$version" -d "Executable=$exe" -o (Join-Path $dist 'WarDogsSlotSpot.msi') `
+        (Join-Path $root 'installer/WarDogsSlotSpot.wxs') (Join-Path $root 'installer/setup-ui.wxs')
     if ($LASTEXITCODE -ne 0) {
         throw 'WiX build failed'
     }

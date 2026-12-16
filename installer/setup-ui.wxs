@@ -1,22 +1,22 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Fragment>
     <Property Id="ARPNOMODIFY" Value="1" />
-    <Property Id="WDAUTOJOIN_RUN_NOW" Value="1" />
-    <Property Id="WDAUTOJOIN_STARTUP_APPROVAL">
+    <Property Id="WARDOGSSLOTSPOT_RUN_NOW" Value="1" />
+    <Property Id="WARDOGSSLOTSPOT_STARTUP_APPROVAL">
       <RegistrySearch Id="FindStartupApproval" Root="HKCU"
                       Key="Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
                       Name="WDAutoJoin" Type="raw" />
     </Property>
-    <SetProperty Id="WDAUTOJOIN_SIGNIN_WAS_DISABLED" Value="1" Action="ReadSigninDefault"
+    <SetProperty Id="WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED" Value="1" Action="ReadSigninDefault"
                  After="AppSearch" Sequence="ui"
-                 Condition="WDAUTOJOIN_STARTUP_APPROVAL ~&lt;&lt; &quot;#x03&quot; OR WDAUTOJOIN_STARTUP_APPROVAL ~&lt;&lt; &quot;#x07&quot;" />
-    <SetProperty Id="WDAUTOJOIN_START_ON_SIGNIN" Value="1" After="ReadSigninDefault" Sequence="ui"
-                 Condition="NOT WDAUTOJOIN_SIGNIN_WAS_DISABLED" />
+                 Condition="WARDOGSSLOTSPOT_STARTUP_APPROVAL ~&lt;&lt; &quot;#x03&quot; OR WARDOGSSLOTSPOT_STARTUP_APPROVAL ~&lt;&lt; &quot;#x07&quot;" />
+    <SetProperty Id="WARDOGSSLOTSPOT_START_ON_SIGNIN" Value="1" After="ReadSigninDefault" Sequence="ui"
+                 Condition="NOT WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED" />
     <CustomAction Id="ApplySigninChoice" FileRef="ApplicationExe"
-                  ExeCommand="--installer-startup=[WDAUTOJOIN_START_ON_SIGNIN]" />
-    <CustomAction Id="LaunchWDAutoJoin" FileRef="ApplicationExe" ExeCommand="" Return="asyncNoWait" />
+                  ExeCommand="--installer-startup=[WARDOGSSLOTSPOT_START_ON_SIGNIN]" />
+    <CustomAction Id="LaunchWarDogsSlotSpot" FileRef="ApplicationExe" ExeCommand="" Return="asyncNoWait" />
 
-    <UI Id="WDAutoJoinSetup">
+    <UI Id="WarDogsSlotSpotSetup">
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
       <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
       <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
@@ -50,11 +50,11 @@
         <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="48"
                  Transparent="yes" NoPrefix="yes" Text="!(loc.WelcomeDlgTitle)" />
         <Control Id="LaunchNow" Type="CheckBox" X="135" Y="78" Width="220" Height="20"
-                 Property="WDAUTOJOIN_RUN_NOW" CheckBoxValue="1"
-                 Text="Launch WDAutoJoin after setup" />
+                 Property="WARDOGSSLOTSPOT_RUN_NOW" CheckBoxValue="1"
+                 Text="Launch WARDOGS SlotSpot after setup" />
         <Control Id="StartAtSignin" Type="CheckBox" X="135" Y="103" Width="220" Height="20"
-                 Property="WDAUTOJOIN_START_ON_SIGNIN" CheckBoxValue="1"
-                 Text="Start WDAutoJoin at Windows sign-in" />
+                 Property="WARDOGSSLOTSPOT_START_ON_SIGNIN" CheckBoxValue="1"
+                 Text="Start WARDOGS SlotSpot at Windows sign-in" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17"
                  Default="yes" Text="!(loc.WixUINext)">
@@ -75,14 +75,14 @@
                  Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogDescription)" />
         <Control Id="TrayHint" Type="Text" X="135" Y="115" Width="220" Height="45"
                  Transparent="yes" HideCondition="Installed"
-                 Text="WDAutoJoin runs in the notification area near the clock. You can also open it from the Start menu." />
+                 Text="WARDOGS SlotSpot runs in the notification area near the clock. You can also open it from the Start menu." />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Finish" Type="PushButton" X="304" Y="243" Width="56" Height="17"
                  Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
           <Publish Event="DoAction" Value="ApplySigninChoice" Order="1"
-                   Condition="NOT Installed AND ((WDAUTOJOIN_START_ON_SIGNIN AND WDAUTOJOIN_SIGNIN_WAS_DISABLED) OR (NOT WDAUTOJOIN_START_ON_SIGNIN AND NOT WDAUTOJOIN_SIGNIN_WAS_DISABLED))" />
-          <Publish Event="DoAction" Value="LaunchWDAutoJoin" Order="2"
-                   Condition="WDAUTOJOIN_RUN_NOW = 1 AND NOT Installed" />
+                   Condition="NOT Installed AND ((WARDOGSSLOTSPOT_START_ON_SIGNIN AND WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED) OR (NOT WARDOGSSLOTSPOT_START_ON_SIGNIN AND NOT WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED))" />
+          <Publish Event="DoAction" Value="LaunchWarDogsSlotSpot" Order="2"
+                   Condition="WARDOGSSLOTSPOT_RUN_NOW = 1 AND NOT Installed" />
           <Publish Event="EndDialog" Value="Return" Order="3" />
         </Control>
       </Dialog>

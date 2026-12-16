@@ -1,4 +1,4 @@
-These are lossless crops of the user's 2560 x 1440 WarDogs screenshots.
+These are lossless crops of the user's 2560 x 1440 WARDOGS screenshots.
 The crop is `(960, 540, 1600, 900)`, giving 640 x 360 images that retain the
 dialog, all three complete cards, borders, hover fills, and player counts.
 No colors or card states were changed.

@@ -1,4 +1,6 @@
-# WDAutoJoin (Windows)
+# WARDOGS SlotSpot (Windows)
+
+Auto-join your chosen faction when a slot opens.
 
 The interface supports **English** and **Russian**. It follows the current user's
 Windows display language at launch: Russian for Russian UI languages, English
@@ -7,29 +9,29 @@ the tray menu, banner, team names, settings, notifications, and app errors.
 
 ## Install on Windows
 
-Download and run the 64-bit `WDAutoJoin.msi` from
+Download and run the 64-bit `WarDogsSlotSpot.msi` from
 [GitHub Releases](https://github.com/ydanneg/WDAutoJoin/releases). It installs
 for the current user without needing administrator rights. On the first setup
-screen, choose whether to **Launch WDAutoJoin after setup** and **Start
-WDAutoJoin at Windows sign-in**. Both are checked on a clean install; on an
+screen, choose whether to **Launch WARDOGS SlotSpot after setup** and **Start
+WARDOGS SlotSpot at Windows sign-in**. Both are checked on a clean install; on an
 upgrade, the sign-in checkbox reflects your existing choice. You can change
 sign-in startup later in the tray's **Settings** or under **Windows Settings →
 Apps → Startup**.
 
-WDAutoJoin runs in the notification area near the clock, not in a main window.
+WARDOGS SlotSpot runs in the notification area near the clock, not in a main window.
 You can also open it from Start. Launching the app does not start monitoring
 the game. Close it from its tray icon before upgrading or uninstalling it.
 
-The MSI and standalone `WDAutoJoin.exe` both include the .NET runtime. You don't
+The MSI and standalone `WarDogsSlotSpot.exe` both include the .NET runtime. You don't
 need to install Python or .NET to run either release. If you use the standalone
 EXE, enable startup from the tray settings once to register it with Windows.
 
 ## Pick a card and wait
 
-1. Run `WDAutoJoin.exe` and open the game's faction selection screen.
+1. Run `WarDogsSlotSpot.exe` and open the game's faction selection screen.
 2. Hold **Ctrl+Alt and left-click anywhere inside the desired team card**.
    Black space, the emblem, and the player count all work, even when the team
-   is unavailable. WDAutoJoin identifies the blue/red/green card row and
+   is unavailable. WARDOGS SlotSpot identifies the blue/red/green card row and
    starts watching immediately. That exact point is remembered for automatic
    clicks until you select a card again. Release the keys and mouse button.
 3. A colored **waiting banner centered below the cards** and the colored tray icon
@@ -43,9 +45,9 @@ another app has focus preserves the current count.
 
 Drag the banner with the left mouse button to place it anywhere on your screens.
 Its position is saved automatically and follows the game window, including after
-restarting WDAutoJoin. Clicking is paused during a drag.
+restarting WARDOGS SlotSpot. Clicking is paused during a drag.
 
-WDAutoJoin measures the colored emblem area instead of the clicked pixel.
+WARDOGS SlotSpot measures the colored emblem area instead of the clicked pixel.
 Detection uses differences between color channels, allowing brightness offsets
 and contrast or gamma changes without depending on exact RGB colors. It separates
 the emblem from the hover fill when checking whether a card is available. Filters
@@ -62,7 +64,7 @@ confirmation or cursor-settling delay.
 The button is held for 30 ms, and the cursor is restored 30 ms after release.
 The banner briefly hides during the click and returns with the updated attempt
 count. Sending a click does not stop monitoring: if the card stays available,
-WDAutoJoin retries on the first available capture after a 125 ms cooldown.
+WARDOGS SlotSpot retries on the first available capture after a 125 ms cooldown.
 A new opening bypasses the previous attempt's cooldown. Repeat frequency also
 depends on capture and processing time.
 It does not treat sending input as a successful join.
@@ -100,11 +102,11 @@ wix extension add WixToolset.UI.wixext/6.0.2
 .\build.bat
 ```
 
-The build writes `dist\WDAutoJoin.exe` and, when requested, `dist\WDAutoJoin.msi`.
+The build writes `dist\WarDogsSlotSpot.exe` and, when requested, `dist\WarDogsSlotSpot.msi`.
 Close any running instance before testing a rebuilt executable. Settings and
-logs stay in `%APPDATA%\WDAutoJoin`; shortcuts and banner positions from Python
-releases are read unchanged. If no current settings exist, the app still copies
-them from `%APPDATA%\WardogsClicker` on first launch.
+logs are stored in `%APPDATA%\WarDogsSlotSpot`. On first launch, the app carries
+over shortcuts and banner position from `%APPDATA%\WDAutoJoin` or, if absent,
+`%APPDATA%\WardogsClicker`. The MSI upgrades existing WDAutoJoin installations.
 
 The build embeds the version from the current Git tag in the executable's Windows
 file and product metadata. Untagged local builds use `0.0.0`. To build a specific
@@ -112,7 +114,7 @@ version locally, run `build.bat v0.0.1`.
 
 ### Build-time configuration
 
-Edit [BuildConfig.cs](src/WDAutoJoin/BuildConfig.cs), then rebuild with
+Edit [BuildConfig.cs](src/WarDogsSlotSpot/BuildConfig.cs), then rebuild with
 `build.bat` or the PowerShell script. For example:
 
 ```csharp
@@ -148,8 +150,8 @@ Tags use `vMAJOR.MINOR.PATCH` (up to `255.255.65535` for Windows Installer).
 The solution contains a .NET 10 WinForms app and an xUnit test project:
 
 ```text
-src/WDAutoJoin/        Windows tray app, screen capture, and click handling
-tests/WDAutoJoin.Tests/ Unit and regression tests
+src/WarDogsSlotSpot/        Windows tray app, screen capture, and click handling
+tests/WarDogsSlotSpot.Tests/ Unit and regression tests
 tests/fixtures/        Original game screenshots
 scripts/build.ps1      Versioned executable and MSI build
 installer/             WiX installer definition
@@ -158,7 +160,7 @@ installer/             WiX installer definition
 From the repository root on Windows:
 
 ```powershell
-dotnet run --project src/WDAutoJoin
+dotnet run --project src/WarDogsSlotSpot
 dotnet test -c Release
 ```
 

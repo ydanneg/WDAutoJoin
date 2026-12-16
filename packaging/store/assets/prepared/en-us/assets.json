@@ -1,0 +1,79 @@
+{
+  "product": "WARDOGS SlotSpot",
+  "language": "en-us",
+  "status": "Prepared for review; not uploaded",
+  "assets": [
+    {
+      "file": "box-1080x1080.png",
+      "width": 1080,
+      "height": 1080,
+      "bytes": 112975,
+      "maximumMB": 50,
+      "sha256": "0f3e4bac01c2f0e33d4848d27b0cc51ca095db3af1be4c7bc366944cab77732f"
+    },
+    {
+      "file": "box-2160x2160.png",
+      "width": 2160,
+      "height": 2160,
+      "bytes": 250595,
+      "maximumMB": 50,
+      "sha256": "7c76792511b43372dd461c77f86c399de005bb9579bab1d092a01881811b1273"
+    },
+    {
+      "file": "poster-720x1080.png",
+      "width": 720,
+      "height": 1080,
+      "bytes": 91333,
+      "maximumMB": 50,
+      "sha256": "5087b1bb3a10324568980561c0ac6bcd483de5945a0ae48bf57786f7ce24723b"
+    },
+    {
+      "file": "poster-1440x2160.png",
+      "width": 1440,
+      "height": 2160,
+      "bytes": 199126,
+      "maximumMB": 50,
+      "sha256": "83eb3554f53c9fe6917b2282b89d1d0763e75fae10ad4e306307c6c4cc81b8e0"
+    },
+    {
+      "file": "app-tile-300x300.png",
+      "width": 300,
+      "height": 300,
+      "bytes": 25194,
+      "maximumMB": 5,
+      "sha256": "3b0134cca19a55218f043cc69f5b3a71dd471a779e34609c5bdc2a47e9c62868"
+    },
+    {
+      "file": "display-150x150.png",
+      "width": 150,
+      "height": 150,
+      "bytes": 11812,
+      "maximumMB": 5,
+      "sha256": "2289d5cc811a38e13e0af59884e070c6bb7015a02cb980ee71a18bfbcad82deb"
+    },
+    {
+      "file": "display-71x71.png",
+      "width": 71,
+      "height": 71,
+      "bytes": 5338,
+      "maximumMB": 5,
+      "sha256": "30c94bd15055b11f81c03532d0dd647ca2ccf7554a87e3dd0a94192604873ba1"
+    },
+    {
+      "file": "hero-1920x1080.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 139982,
+      "maximumMB": 50,
+      "sha256": "618035120b1c88a168d368967b2517e931543519ec352069096441387f5fe398"
+    },
+    {
+      "file": "hero-3840x2160.png",
+      "width": 3840,
+      "height": 2160,
+      "bytes": 333632,
+      "maximumMB": 50,
+      "sha256": "b3ad913f926c1d2d88747e99c2df88e945e7a81637ce124ea90efb5cbccb7e6c"
+    }
+  ]
+}
