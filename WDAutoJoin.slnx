@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/WDAutoJoin/WDAutoJoin.csproj" />
+  <Project Path="tests/WDAutoJoin.Tests/WDAutoJoin.Tests.csproj" />
+</Solution>

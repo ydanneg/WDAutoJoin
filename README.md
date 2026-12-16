@@ -20,8 +20,9 @@ WDAutoJoin runs in the notification area near the clock, not in a main window.
 You can also open it from Start. Launching the app does not start monitoring
 the game. Close it from its tray icon before upgrading or uninstalling it.
 
-The standalone `WDAutoJoin.exe` is still available. If you use it without the
-installer, enable startup from the tray settings once to register it with Windows.
+The MSI and standalone `WDAutoJoin.exe` both include the .NET runtime. You don't
+need to install Python or .NET to run either release. If you use the standalone
+EXE, enable startup from the tray settings once to register it with Windows.
 
 ## Pick a card and wait
 
@@ -54,9 +55,10 @@ point follows the window if it moves. Each new start replaces the remembered poi
 If the selected card is already available, it clicks that point as soon as you
 release the keys and mouse button, after confirming the card is still available.
 It reacts to the first captured frame showing the selected card as available,
-including brief openings. Screen checks run every 10 ms plus capture/processing
-time. The cursor moves to the remembered point and the left button is pressed in
-that same callback, with no extra confirmation or cursor-settling delay.
+including brief openings. Screen checks are scheduled 10 ms apart, plus capture,
+processing, and Windows scheduling time. The cursor moves to the remembered
+point and the left button is pressed in that same callback, with no extra
+confirmation or cursor-settling delay.
 The button is held for 30 ms, and the cursor is restored 30 ms after release.
 The banner briefly hides during the click and returns with the updated attempt
 count. Sending a click does not stop monitoring: if the card stays available,
@@ -87,16 +89,22 @@ may be selected by that initial click.
 
 ## Build on your Windows PC
 
-Install 64-bit Python 3.12 with its launcher, the .NET 8 SDK, and WiX
-(`dotnet tool install --global wix --version 6.0.2`). With `wix` on your PATH,
-run `wix extension add WixToolset.UI.wixext/6.0.2` from this folder, then run
-`build.bat`. The script installs the project and its build
-dependencies from `pyproject.toml`, then creates `dist\WDAutoJoin.msi` and
-`dist\WDAutoJoin.exe`. To build only the executable after installing
-`.[build]`, run `python scripts/build.py`. Close any running instance before starting
-the rebuilt executable. Settings and logs are in `%APPDATA%\WDAutoJoin`.
-Existing settings from `%APPDATA%\WardogsClicker` are copied automatically on
-first launch, preserving your shortcuts and banner position.
+Install the **.NET 10 SDK**. To build only the 64-bit portable executable, run
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1`.
+
+To build the MSI too, install the .NET 8 runtime for WiX, then run:
+
+```powershell
+dotnet tool install --global wix --version 6.0.2
+wix extension add WixToolset.UI.wixext/6.0.2
+.\build.bat
+```
+
+The build writes `dist\WDAutoJoin.exe` and, when requested, `dist\WDAutoJoin.msi`.
+Close any running instance before testing a rebuilt executable. Settings and
+logs stay in `%APPDATA%\WDAutoJoin`; shortcuts and banner positions from Python
+releases are read unchanged. If no current settings exist, the app still copies
+them from `%APPDATA%\WardogsClicker` on first launch.
 
 The build embeds the version from the current Git tag in the executable's Windows
 file and product metadata. Untagged local builds use `0.0.0`. To build a specific
@@ -104,25 +112,22 @@ version locally, run `build.bat v0.0.1`.
 
 ### Build-time configuration
 
-Edit `src/wd_autojoin/build_config.py`, then rebuild with `build.bat` or
-`python scripts/build.py`. For example:
+Edit [BuildConfig.cs](src/WDAutoJoin/BuildConfig.cs), then rebuild with
+`build.bat` or the PowerShell script. For example:
 
-```python
-BUTTON_HOLD_MS = 30
-MOVE_SETTLE_MS = 0
-AVAILABLE_FRAMES = 1
-RETRY_DELAY_MS = 125
-POLL_INTERVAL_MS = 10
+```csharp
+internal const int ButtonHoldMs = 30;
+internal const int MoveSettleMs = 0;
+internal const int AvailableFrames = 1;
+internal const int RetryDelayMs = 125;
+internal const int PollIntervalMs = 10;
 ```
 
-The same file contains cursor settling times, the command-processing interval,
-the missing-card timeout, availability confirmation count and color-strength
-thresholds, banner dimensions, team colors, and shortcut choices. Durations use
-milliseconds except `DISAPPEAR_TIMEOUT_SECONDS`; frame counts and scheduling
-intervals must be positive integers. The values are embedded into the executable,
-so rebuild after every configuration change. Running from Python uses the updated
-values on the next launch. Saved shortcuts and banner positions still take
-precedence over their defaults. The timings described above are the defaults.
+The same file contains cursor settling times, the missing-card timeout,
+color-strength thresholds, banner dimensions, team colors, and shortcut choices.
+Durations use milliseconds except `DisappearTimeoutSeconds`; frame counts and
+scheduling intervals must be positive integers. Rebuild after making changes.
+Saved shortcuts and banner positions still take precedence over their defaults.
 
 ## GitHub releases
 
@@ -140,50 +145,25 @@ Tags use `vMAJOR.MINOR.PATCH` (up to `255.255.65535` for Windows Installer).
 
 ## Development
 
-The project uses a `src` layout to keep application code separate from tests and
-build tools:
+The solution contains a .NET 10 WinForms app and an xUnit test project:
 
 ```text
-src/wd_autojoin/       Application package
-    __main__.py       Python module entry point
-    app.py            Windows UI, tray, and runtime loop
-    build_config.py   Build-time timing, detection, and UI defaults
-    card_detection.py Faction card detection and monitoring
-    join_click.py     Non-blocking Windows click handling
-    localization.py   English/Russian text and Windows display-language detection
-    startup.py        Windows Startup Apps registration and toggle
-tests/                Unit and regression tests, helpers, and screenshot fixtures
-scripts/build.py      Versioned Windows build
-installer/            WiX installer definition
-pyproject.toml        Package metadata and dependencies
+src/WDAutoJoin/        Windows tray app, screen capture, and click handling
+tests/WDAutoJoin.Tests/ Unit and regression tests
+tests/fixtures/        Original game screenshots
+scripts/build.ps1      Versioned executable and MSI build
+installer/             WiX installer definition
 ```
 
-Create a virtual environment and install the project in editable mode:
+From the repository root on Windows:
 
-```sh
-python -m venv .venv
-.venv\Scripts\activate
-python -m pip install -e ".[build]"
+```powershell
+dotnet run --project src/WDAutoJoin
+dotnet test -c Release
 ```
 
-On Windows, run `python -m wd_autojoin` or the installed `wd-autojoin` command.
-PyInstaller is an optional build dependency, separate from the app's runtime
-dependencies. `requirements.txt` remains a shortcut for the same editable install.
-The package's development version is `0.0.0`; executable release versions continue
-to come from Git tags.
-
-## Portable tests
-
-After installing the project as above, run `python -B -m unittest discover -v`.
-These tests exercise synthetic faction dialogs at several scales, selection
-on blank portions of cards, hover backgrounds, availability transitions and
-disappearing menus, click timing and cancellation, and the app loop with simulated
-Windows input. Cropped real screenshots in `tests/fixtures/faction_cards` also
-check all three teams at four scales, every pair of captured states, transient
-availability, and actual app-loop click decisions with simulated input.
-Filtered copies of the captures also cover brightness, contrast, gamma, clipping,
-and transitions between unavailable and available cards.
-Run just these regressions with
-`python -B -m unittest -v tests.test_real_screenshots tests.test_runtime`.
-These tests do not validate native Windows hooks, capture, overlays, or behavior
-inside the actual game.
+The tests cover synthetic dialogs, real screenshots at several scales, effects
+of brightness/contrast/gamma filters, click timing, focus changes, and settings
+migration. The monitoring tests simulate Windows input and do not click in the
+game. Native hooks, live screen capture, and in-game behavior still need a
+manual game check.

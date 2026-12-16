@@ -3,6 +3,10 @@
 /*.spec
 /.venv/
 /.wix/
+/.vs/
 __pycache__/
 *.py[cod]
 *.egg-info/
+[Bb]in/
+[Oo]bj/
+TestResults/

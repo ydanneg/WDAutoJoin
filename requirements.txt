@@ -1,2 +1,0 @@
-# Compatibility shortcut for local development and executable builds.
--e .[build]
