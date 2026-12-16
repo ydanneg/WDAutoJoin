@@ -2,6 +2,7 @@
 /dist/
 /*.spec
 /.venv/
+/.wix/
 __pycache__/
 *.py[cod]
 *.egg-info/

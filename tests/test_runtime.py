@@ -57,6 +57,8 @@ class RuntimeTests(unittest.TestCase):
             VK_MENU VK_SHIFT VK_LBUTTON""".split()
         con = SimpleNamespace(**{name: 1 << i for i, name in enumerate(constants)})
         api, gui, user32, tk, tray, mouse, keyboard = (Mock() for _ in range(7))
+        startup_enabled = Mock(return_value=False)
+        set_startup_enabled = Mock()
         root, canvas = Mock(), Mock()
         tk.Tk.return_value, tk.Canvas.return_value = root, canvas
         stop_choice, selection_choice = Mock(), Mock()
@@ -114,8 +116,8 @@ class RuntimeTests(unittest.TestCase):
             key_states.clear()
 
         def scenario():
-            expected_menu = {'en': ['Keyboard settings…', 'Stop', 'Exit'],
-                             'ru': ['Настройка клавиш…', 'Остановить', 'Выход']}[language]
+            expected_menu = {'en': ['Settings…', 'Stop', 'Exit'],
+                             'ru': ['Настройки…', 'Остановить', 'Выход']}[language]
             self.assertEqual([call.args[0] for call in tray.MenuItem.call_args_list], expected_menu)
             self.assertLessEqual(scheduled_delays['check_color'], 10)
             self.assertLessEqual(scheduled_delays['process_commands'], 10)
@@ -197,8 +199,18 @@ class RuntimeTests(unittest.TestCase):
             # Displayed shortcut text is localized; persisted modifier values are stable.
             tray.MenuItem.call_args_list[0].args[1]()
             callbacks['process_commands']()
-            title = {'en': 'Keyboard settings', 'ru': 'Настройка клавиш'}[language]
+            title = {'en': 'Settings', 'ru': 'Настройки'}[language]
             tk.Toplevel.return_value.title.assert_called_once_with(f'WDAutoJoin · {title}')
+            startup_choice = tk.BooleanVar.return_value
+            startup_choice.set.assert_called_with(False)
+            startup_enabled.return_value = True
+            callbacks['check_startup']()
+            startup_choice.set.assert_called_with(True)
+            startup_enabled.return_value = False
+            startup_choice.get.return_value = False
+            tk.ttk.Checkbutton.call_args.kwargs['command']()
+            set_startup_enabled.assert_called_once_with(False)
+            startup_choice.set.assert_called_with(False)
             suffix = {'en': 'LMB', 'ru': 'ЛКМ'}[language]
             self.assertEqual(tk.ttk.Combobox.call_args_list[1].kwargs['values'][0],
                              f'Ctrl+Alt+{suffix}')
@@ -217,13 +229,17 @@ class RuntimeTests(unittest.TestCase):
 
         root.mainloop.side_effect = scenario
         modules = {'tkinter': tk, 'pynput': SimpleNamespace(keyboard=keyboard, mouse=mouse),
-                   'pystray': tray, 'win32api': api, 'win32gui': gui, 'win32con': con}
+                   'pystray': tray, 'win32api': api, 'win32gui': gui, 'win32con': con,
+                   'win32event': Mock(), 'winerror': SimpleNamespace(ERROR_ALREADY_EXISTS=183)}
         with tempfile.TemporaryDirectory() as temporary, \
                 patch('wd_autojoin.localization.LANGUAGE', language), \
                 patch.dict('os.environ', {'APPDATA': temporary}), \
                 patch.dict('sys.modules', modules), \
                 patch.object(ctypes, 'windll', SimpleNamespace(user32=user32), create=True), \
                 patch('wd_autojoin.app.settings_path', return_value=Path(temporary) / 'settings.json'), \
+                patch('wd_autojoin.app.startup_enabled', startup_enabled), \
+                patch('wd_autojoin.app.set_startup_enabled', set_startup_enabled), \
+                patch('wd_autojoin.app.create_tray_icon', tray.Icon), \
                 patch('wd_autojoin.app.logging.basicConfig'), \
                 patch('wd_autojoin.app.logging.exception') as errors, \
                 patch('PIL.ImageGrab.grab', side_effect=capture), \

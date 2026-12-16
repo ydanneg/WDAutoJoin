@@ -1,4 +1,4 @@
-name: Release Windows executable
+name: Release Windows installer
 
 on:
   push:
@@ -34,14 +34,24 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -e ".[build]"
 
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install WiX
+        run: |
+          dotnet tool install wix --version 6.0.2 --tool-path build/wix
+          ./build/wix/wix.exe extension add WixToolset.UI.wixext/6.0.2
+          (Resolve-Path build/wix).Path >> $env:GITHUB_PATH
+
       - name: Run tests
         run: python -B -m unittest discover -v
 
       - name: Verify Tk interface support
         run: python -c "import tkinter; root = tkinter.Tk(); root.withdraw(); root.update(); root.destroy()"
 
-      - name: Build versioned executable
-        run: python scripts/build.py --tag "$env:RELEASE_TAG"
+      - name: Build versioned executable and MSI
+        run: python scripts/build.py --msi --tag "$env:RELEASE_TAG"
 
       - name: Verify executable version
         run: |
@@ -51,10 +61,10 @@ jobs:
             throw "Executable version does not match release tag $env:RELEASE_TAG"
           }
 
-      - name: Create release and upload executable
+      - name: Create release and upload installer and portable executable
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: >-
-          gh release create "$env:RELEASE_TAG" dist/WDAutoJoin.exe
+          gh release create "$env:RELEASE_TAG" dist/WDAutoJoin.msi dist/WDAutoJoin.exe
           --verify-tag --title "WDAutoJoin $env:RELEASE_TAG" --generate-notes

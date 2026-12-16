@@ -1,0 +1,47 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="WDAutoJoin" Manufacturer="WDAutoJoin" Version="$(Version)"
+           UpgradeCode="53BE5829-7864-4F6F-8F84-838BB4EEA5A0" Scope="perUser">
+    <MajorUpgrade Schedule="afterInstallExecute"
+                  DowngradeErrorMessage="A newer version of WDAutoJoin is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <UIRef Id="WDAutoJoinSetup" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="WDAutoJoin">
+          <Component Id="Application" Guid="F44FE968-B6F0-477E-9363-9BBFE1658722">
+            <File Id="ApplicationExe" Name="WDAutoJoin.exe" Source="$(Executable)" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="9D69E5CD-C3F3-428C-A05B-831B92865614">
+        <Shortcut Id="StartMenuEntry" Name="WDAutoJoin" Target="[#ApplicationExe]"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\WDAutoJoin" Name="Installed"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Component Id="StartupEntry" Directory="INSTALLFOLDER" Guid="AE793C93-4AD3-4355-A24E-97438C19AFF8">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                     Name="WDAutoJoin" Type="string" Value="&quot;[#ApplicationExe]&quot;" KeyPath="yes" />
+    </Component>
+    <!-- Enable startup on a fresh install without resetting an existing choice. -->
+    <Component Id="StartupApproval" Directory="INSTALLFOLDER" NeverOverwrite="yes"
+               Guid="78E01EE0-A213-487E-8ACF-5646210B706C">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+                     Name="WDAutoJoin" Type="binary" Value="020000000000000000000000" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Complete" Title="WDAutoJoin">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="StartupEntry" />
+      <ComponentRef Id="StartupApproval" />
+    </Feature>
+  </Package>
+</Wix>

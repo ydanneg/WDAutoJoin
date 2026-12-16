@@ -3,7 +3,25 @@
 The interface supports **English** and **Russian**. It follows the current user's
 Windows display language at launch: Russian for Russian UI languages, English
 for all other languages or if language detection is unavailable. This applies to
-the tray menu, banner, team names, shortcut settings, notifications, and app errors.
+the tray menu, banner, team names, settings, notifications, and app errors.
+
+## Install on Windows
+
+Download and run the 64-bit `WDAutoJoin.msi` from
+[GitHub Releases](https://github.com/ydanneg/WDAutoJoin/releases). It installs
+for the current user without needing administrator rights. On the first setup
+screen, choose whether to **Launch WDAutoJoin after setup** and **Start
+WDAutoJoin at Windows sign-in**. Both are checked on a clean install; on an
+upgrade, the sign-in checkbox reflects your existing choice. You can change
+sign-in startup later in the tray's **Settings** or under **Windows Settings →
+Apps → Startup**.
+
+WDAutoJoin runs in the notification area near the clock, not in a main window.
+You can also open it from Start. Launching the app does not start monitoring
+the game. Close it from its tray icon before upgrading or uninstalling it.
+
+The standalone `WDAutoJoin.exe` is still available. If you use it without the
+installer, enable startup from the tray settings once to register it with Windows.
 
 ## Pick a card and wait
 
@@ -69,9 +87,13 @@ may be selected by that initial click.
 
 ## Build on your Windows PC
 
-Install Python 3.12 with its launcher, then run `build.bat` from this folder.
-The script installs the project and its build dependencies from `pyproject.toml`, then creates
-`dist\WDAutoJoin.exe`. Close any previously running instance before starting
+Install 64-bit Python 3.12 with its launcher, the .NET 8 SDK, and WiX
+(`dotnet tool install --global wix --version 6.0.2`). With `wix` on your PATH,
+run `wix extension add WixToolset.UI.wixext/6.0.2` from this folder, then run
+`build.bat`. The script installs the project and its build
+dependencies from `pyproject.toml`, then creates `dist\WDAutoJoin.msi` and
+`dist\WDAutoJoin.exe`. To build only the executable after installing
+`.[build]`, run `python scripts/build.py`. Close any running instance before starting
 the rebuilt executable. Settings and logs are in `%APPDATA%\WDAutoJoin`.
 Existing settings from `%APPDATA%\WardogsClicker` are copied automatically on
 first launch, preserving your shortcuts and banner position.
@@ -104,19 +126,17 @@ precedence over their defaults. The timings described above are the defaults.
 
 ## GitHub releases
 
-Push a version tag such as `v0.0.1` to publish a release:
+Push a new version tag to publish a release:
 
 ```sh
-git tag v0.0.1
+git tag v0.0.10
 git push origin main
-git push origin v0.0.1
+git push origin v0.0.10
 ```
 
-The GitHub Actions workflow runs the tests on Windows, builds a 64-bit executable
-with the tag's version, and creates a release with `WDAutoJoin.exe` attached.
-Tags use `vMAJOR.MINOR.PATCH`; the first release is `v0.0.1`.
-Download the executable from the repository's
-[Releases page](https://github.com/ydanneg/WDAutoJoin/releases).
+The GitHub Actions workflow runs the tests on Windows and publishes the 64-bit
+MSI alongside the portable executable. Both use the version from the tag.
+Tags use `vMAJOR.MINOR.PATCH` (up to `255.255.65535` for Windows Installer).
 
 ## Development
 
@@ -131,8 +151,10 @@ src/wd_autojoin/       Application package
     card_detection.py Faction card detection and monitoring
     join_click.py     Non-blocking Windows click handling
     localization.py   English/Russian text and Windows display-language detection
+    startup.py        Windows Startup Apps registration and toggle
 tests/                Unit and regression tests, helpers, and screenshot fixtures
-scripts/build.py      Versioned Windows executable build
+scripts/build.py      Versioned Windows build
+installer/            WiX installer definition
 pyproject.toml        Package metadata and dependencies
 ```
 

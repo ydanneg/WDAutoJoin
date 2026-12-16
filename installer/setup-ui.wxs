@@ -1,0 +1,97 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="WDAUTOJOIN_RUN_NOW" Value="1" />
+    <Property Id="WDAUTOJOIN_STARTUP_APPROVAL">
+      <RegistrySearch Id="FindStartupApproval" Root="HKCU"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+                      Name="WDAutoJoin" Type="raw" />
+    </Property>
+    <SetProperty Id="WDAUTOJOIN_SIGNIN_WAS_DISABLED" Value="1" Action="ReadSigninDefault"
+                 After="AppSearch" Sequence="ui"
+                 Condition="WDAUTOJOIN_STARTUP_APPROVAL ~&lt;&lt; &quot;#x03&quot; OR WDAUTOJOIN_STARTUP_APPROVAL ~&lt;&lt; &quot;#x07&quot;" />
+    <SetProperty Id="WDAUTOJOIN_START_ON_SIGNIN" Value="1" After="ReadSigninDefault" Sequence="ui"
+                 Condition="NOT WDAUTOJOIN_SIGNIN_WAS_DISABLED" />
+    <CustomAction Id="ApplySigninChoice" FileRef="ApplicationExe"
+                  ExeCommand="--installer-startup=[WDAUTOJOIN_START_ON_SIGNIN]" />
+    <CustomAction Id="LaunchWDAutoJoin" FileRef="ApplicationExe" ExeCommand="" Return="asyncNoWait" />
+
+    <UI Id="WDAutoJoinSetup">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="WelcomeDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallOptionsDlg"
+               Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg"
+               Condition="Installed AND PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg"
+               Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+
+      <Dialog Id="InstallOptionsDlg" Width="370" Height="270" Title="!(loc.WelcomeDlg_Title)">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234"
+                 Text="!(loc.WelcomeDlgBitmap)" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="48"
+                 Transparent="yes" NoPrefix="yes" Text="!(loc.WelcomeDlgTitle)" />
+        <Control Id="LaunchNow" Type="CheckBox" X="135" Y="78" Width="220" Height="20"
+                 Property="WDAUTOJOIN_RUN_NOW" CheckBoxValue="1"
+                 Text="Launch WDAutoJoin after setup" />
+        <Control Id="StartAtSignin" Type="CheckBox" X="135" Y="103" Width="220" Height="20"
+                 Property="WDAUTOJOIN_START_ON_SIGNIN" CheckBoxValue="1"
+                 Text="Start WDAutoJoin at Windows sign-in" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17"
+                 Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="SetupCompleteDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234"
+                 Text="!(loc.ExitDialogBitmap)" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="48"
+                 Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogTitle)" />
+        <Control Id="Description" Type="Text" X="135" Y="70" Width="220" Height="40"
+                 Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogDescription)" />
+        <Control Id="TrayHint" Type="Text" X="135" Y="115" Width="220" Height="45"
+                 Transparent="yes" HideCondition="Installed"
+                 Text="WDAutoJoin runs in the notification area near the clock. You can also open it from the Start menu." />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+          <Publish Event="DoAction" Value="ApplySigninChoice" Order="1"
+                   Condition="NOT Installed AND ((WDAUTOJOIN_START_ON_SIGNIN AND WDAUTOJOIN_SIGNIN_WAS_DISABLED) OR (NOT WDAUTOJOIN_START_ON_SIGNIN AND NOT WDAUTOJOIN_SIGNIN_WAS_DISABLED))" />
+          <Publish Event="DoAction" Value="LaunchWDAutoJoin" Order="2"
+                   Condition="WDAUTOJOIN_RUN_NOW = 1 AND NOT Installed" />
+          <Publish Event="EndDialog" Value="Return" Order="3" />
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="InstallOptionsDlg" Before="ProgressDlg" Condition="NOT Installed" />
+        <Show Dialog="override WelcomeDlg" Before="ProgressDlg" Condition="Installed AND PATCH" />
+        <Show Dialog="SetupCompleteDlg" OnExit="success" />
+      </InstallUISequence>
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Wix>

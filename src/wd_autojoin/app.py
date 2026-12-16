@@ -18,6 +18,8 @@ from .build_config import (
 from .card_detection import CardWatch, detect_cards
 from .join_click import JoinClick, mouse_button_sender
 from .localization import tr
+from .startup import set_startup_enabled, startup_enabled
+from .tray_menu import create_tray_icon
 
 
 def banner_position(bounds, cards, offset=None):
@@ -53,6 +55,14 @@ def settings_path(appdata):
 def main():
     import ctypes
     from ctypes import wintypes
+    import win32api
+    import win32event
+    from winerror import ERROR_ALREADY_EXISTS
+
+    # A manual launch after sign-in must not install a second set of hooks.
+    instance = win32event.CreateMutex(None, False, r"Local\WDAutoJoin")
+    if win32api.GetLastError() == ERROR_ALREADY_EXISTS:
+        return
 
     # Set awareness before creating Tk windows or initializing the mouse hooks.
     user32 = ctypes.windll.user32
@@ -64,7 +74,6 @@ def main():
     from PIL import Image, ImageDraw, ImageGrab
     from pynput import keyboard, mouse
     import pystray
-    import win32api
     import win32con
     import win32gui
 
@@ -157,7 +166,7 @@ def main():
         ImageDraw.Draw(image).ellipse((4, 4, 27, 27), fill=color)
         return image
 
-    tray = pystray.Icon(
+    tray = create_tray_icon(
         "WDAutoJoin", icon_image((135, 135, 135)), f"WDAutoJoin · {tr('off')}",
         pystray.Menu(
             pystray.MenuItem(tr("settings_menu"), lambda: commands.put(("settings",))),
@@ -435,6 +444,36 @@ def main():
         selection_choice.current(SELECTION_KEYS.index(selection_modifier))
         selection_choice.grid(row=1, column=1, padx=(12, 0), sticky="ew")
 
+        start_with_windows = tk.BooleanVar(window)
+
+        def refresh_startup():
+            try:
+                start_with_windows.set(startup_enabled())
+            except OSError:
+                startup_checkbox.state(["disabled"])
+            else:
+                startup_checkbox.state(["!disabled"])
+
+        def toggle_startup():
+            try:
+                set_startup_enabled(start_with_windows.get())
+            except OSError as error:
+                logging.exception("Could not change Windows startup setting")
+                messagebox.showerror("WDAutoJoin", tr("startup_error", error=error), parent=window)
+            refresh_startup()
+
+        startup_checkbox = ttk.Checkbutton(
+            panel, text=tr("startup_label"), variable=start_with_windows, command=toggle_startup,
+        )
+        startup_checkbox.grid(row=2, column=0, columnspan=2, sticky="w", pady=5)
+
+        def check_startup():
+            if window.winfo_exists():
+                refresh_startup()
+                root.after(1000, check_startup)
+
+        check_startup()
+
         def apply():
             nonlocal stop_shortcut, selection_modifier, keys
             previous = stop_shortcut, selection_modifier
@@ -452,7 +491,7 @@ def main():
             window.destroy()
 
         ttk.Button(panel, text=tr("save"), command=apply).grid(
-            row=2, column=1, sticky="e", pady=(12, 0),
+            row=3, column=1, sticky="e", pady=(12, 0),
         )
 
     def process_commands():
@@ -501,6 +540,7 @@ def main():
         tray.stop()
         win32api.SetWindowLong(overlay, win32con.GWL_WNDPROC, previous_wndproc)
         root.destroy()
+        instance.Close()
 
 
 if __name__ == "__main__":

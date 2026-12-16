@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.build import parse_version, version_info
+from scripts.build import msi_version, parse_version, version_info
 
 
 class ReleaseVersionTests(unittest.TestCase):
@@ -27,6 +27,12 @@ class ReleaseVersionTests(unittest.TestCase):
     def test_versions_with_or_without_v_prefix(self):
         self.assertEqual(parse_version('v0.0.1'), (0, 0, 1))
         self.assertEqual(parse_version('12.34.56'), (12, 34, 56))
+
+    def test_msi_version_uses_windows_installer_limits(self):
+        self.assertEqual(msi_version('v255.255.65535'), '255.255.65535')
+        for tag in ('v256.0.0', 'v0.256.0'):
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                msi_version(tag)
 
     def test_rejects_malformed_or_unsupported_release_versions(self):
         for tag in ('v0.0', 'v01.0.1', 'v0.0.1-beta', 'v65536.0.0',
