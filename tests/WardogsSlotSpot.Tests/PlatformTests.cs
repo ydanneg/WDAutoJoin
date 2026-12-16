@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 
-namespace WarDogsSlotSpot.Tests;
+namespace WardogsSlotSpot.Tests;
 
 public sealed class PlatformTests
 {
@@ -74,7 +74,7 @@ public sealed class PlatformTests
     [InlineData("WardogsClicker")]
     public void CopiesAndRoundTripsLegacySettings(string previousApp)
     {
-        string appData = Path.Combine(Path.GetTempPath(), $"WarDogsSlotSpot.Tests-{Guid.NewGuid():N}");
+        string appData = Path.Combine(Path.GetTempPath(), $"WardogsSlotSpot.Tests-{Guid.NewGuid():N}");
         try
         {
             string legacy = Path.Combine(appData, previousApp);
@@ -83,7 +83,7 @@ public sealed class PlatformTests
             string oldPath = Path.Combine(legacy, "settings.json");
             File.WriteAllText(oldPath, json);
             string path = AppSettings.ResolvePath(appData);
-            Assert.Equal(Path.Combine(appData, "WarDogsSlotSpot", "settings.json"), path);
+            Assert.Equal(Path.Combine(appData, "WardogsSlotSpot", "settings.json"), path);
             Assert.Equal(json, File.ReadAllText(path));
             var expected = new AppSettings("Ctrl+Alt+F11", "Alt+Shift", new Point(-123, 456));
             Assert.Equal(expected, AppSettings.Load(path));
@@ -104,7 +104,7 @@ public sealed class PlatformTests
     [Fact]
     public void PrefersWDAutoJoinSettingsOverOlderWardogsClickerSettings()
     {
-        string appData = Path.Combine(Path.GetTempPath(), $"WarDogsSlotSpot.Tests-{Guid.NewGuid():N}");
+        string appData = Path.Combine(Path.GetTempPath(), $"WardogsSlotSpot.Tests-{Guid.NewGuid():N}");
         try
         {
             string previous = Path.Combine(appData, "WDAutoJoin");
@@ -124,7 +124,7 @@ public sealed class PlatformTests
     [Fact]
     public void DefaultsApplyToInvalidOrMissingSettingsWithoutOverwritingExistingChoices()
     {
-        string appData = Path.Combine(Path.GetTempPath(), $"WarDogsSlotSpot.Tests-{Guid.NewGuid():N}");
+        string appData = Path.Combine(Path.GetTempPath(), $"WardogsSlotSpot.Tests-{Guid.NewGuid():N}");
         try
         {
             string path = AppSettings.ResolvePath(appData);

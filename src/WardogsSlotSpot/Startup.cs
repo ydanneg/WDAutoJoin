@@ -1,7 +1,7 @@
 using Microsoft.Win32;
 using System.Buffers.Binary;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal static class Startup
 {

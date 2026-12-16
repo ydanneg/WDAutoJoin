@@ -1,4 +1,4 @@
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed class TrayIcons : IDisposable
 {
@@ -15,7 +15,7 @@ internal sealed class TrayIcons : IDisposable
 
     private static Icon Load(string name, Size size)
     {
-        using Stream stream = typeof(TrayIcons).Assembly.GetManifestResourceStream($"WarDogsSlotSpot.Icons.{name}.ico")
+        using Stream stream = typeof(TrayIcons).Assembly.GetManifestResourceStream($"WardogsSlotSpot.Icons.{name}.ico")
             ?? throw new InvalidOperationException($"Missing icon: {name}");
         return new Icon(stream, size);
     }

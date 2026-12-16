@@ -1,6 +1,6 @@
 using System.Security;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed class SettingsForm : Form
 {

@@ -1,4 +1,4 @@
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed class Banner : Form
 {

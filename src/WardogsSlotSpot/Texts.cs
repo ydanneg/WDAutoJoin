@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal static class Texts
 {

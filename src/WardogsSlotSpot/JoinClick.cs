@@ -1,4 +1,4 @@
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal enum ClickPhase { Idle, Moving, Pressed, Released }
 

@@ -45,7 +45,7 @@ jobs:
       - name: Verify executable version
         run: |
           $expected = $env:RELEASE_TAG.Substring(1)
-          $info = (Get-Item dist/WarDogsSlotSpot.exe).VersionInfo
+          $info = (Get-Item dist/WardogsSlotSpot.exe).VersionInfo
           if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
             throw "Executable version does not match release tag $env:RELEASE_TAG"
           }
@@ -55,5 +55,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: >-
-          gh release create "$env:RELEASE_TAG" dist/WarDogsSlotSpot.msi dist/WarDogsSlotSpot.exe
+          gh release create "$env:RELEASE_TAG" dist/WardogsSlotSpot.msi dist/WardogsSlotSpot.exe
           --verify-tag --title "WARDOGS SlotSpot $env:RELEASE_TAG" --generate-notes

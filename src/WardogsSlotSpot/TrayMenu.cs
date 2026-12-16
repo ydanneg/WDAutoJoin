@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Text;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed class TrayMenu : NativeWindow, IDisposable
 {

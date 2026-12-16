@@ -1,7 +1,7 @@
 using System.Drawing.Imaging;
-using WarDogsSlotSpot;
+using WardogsSlotSpot;
 
-namespace WarDogsSlotSpot.Tests;
+namespace WardogsSlotSpot.Tests;
 
 internal static class Captures
 {

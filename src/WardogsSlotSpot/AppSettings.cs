@@ -1,10 +1,10 @@
 using System.Text.Json;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed record AppSettings(string StopShortcut, string SelectionModifier, Point? OverlayOffset)
 {
-    internal const string DataFolder = "WarDogsSlotSpot";
+    internal const string DataFolder = "WardogsSlotSpot";
     internal const string LogFile = "wardogsslotspot.log";
 
     internal static AppSettings Defaults { get; } = new(BuildConfig.StopKeys[0], BuildConfig.SelectionKeys[0], null);

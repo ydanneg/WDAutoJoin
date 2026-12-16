@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed class TrayApp : ApplicationContext
 {

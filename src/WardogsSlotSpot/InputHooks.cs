@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal sealed class InputHooks : IDisposable
 {

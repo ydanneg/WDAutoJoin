@@ -14,9 +14,9 @@
                  Condition="NOT WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED" />
     <CustomAction Id="ApplySigninChoice" FileRef="ApplicationExe"
                   ExeCommand="--installer-startup=[WARDOGSSLOTSPOT_START_ON_SIGNIN]" />
-    <CustomAction Id="LaunchWarDogsSlotSpot" FileRef="ApplicationExe" ExeCommand="" Return="asyncNoWait" />
+    <CustomAction Id="LaunchWardogsSlotSpot" FileRef="ApplicationExe" ExeCommand="" Return="asyncNoWait" />
 
-    <UI Id="WarDogsSlotSpotSetup">
+    <UI Id="WardogsSlotSpotSetup">
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
       <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
       <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
@@ -81,7 +81,7 @@
                  Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
           <Publish Event="DoAction" Value="ApplySigninChoice" Order="1"
                    Condition="NOT Installed AND ((WARDOGSSLOTSPOT_START_ON_SIGNIN AND WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED) OR (NOT WARDOGSSLOTSPOT_START_ON_SIGNIN AND NOT WARDOGSSLOTSPOT_SIGNIN_WAS_DISABLED))" />
-          <Publish Event="DoAction" Value="LaunchWarDogsSlotSpot" Order="2"
+          <Publish Event="DoAction" Value="LaunchWardogsSlotSpot" Order="2"
                    Condition="WARDOGSSLOTSPOT_RUN_NOW = 1 AND NOT Installed" />
           <Publish Event="EndDialog" Value="Return" Order="3" />
         </Control>

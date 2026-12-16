@@ -14,7 +14,7 @@
     <Description>Faction auto-joiner for WARDOGS on Windows</Description>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="WarDogsSlotSpot.Tests" />
+    <InternalsVisibleTo Include="WardogsSlotSpot.Tests" />
     <EmbeddedResource Include="Icons/*.ico" />
   </ItemGroup>
 </Project>

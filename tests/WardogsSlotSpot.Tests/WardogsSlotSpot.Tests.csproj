@@ -10,7 +10,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
-    <ProjectReference Include="../../src/WarDogsSlotSpot/WarDogsSlotSpot.csproj" />
+    <ProjectReference Include="../../src/WardogsSlotSpot/WardogsSlotSpot.csproj" />
     <None Include="../fixtures/faction_cards/*.png" Link="Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>

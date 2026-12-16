@@ -9,7 +9,7 @@ the tray menu, banner, team names, settings, notifications, and app errors.
 
 ## Install on Windows
 
-Download and run the 64-bit `WarDogsSlotSpot.msi` from
+Download and run the 64-bit `WardogsSlotSpot.msi` from
 [GitHub Releases](https://github.com/ydanneg/WDAutoJoin/releases). It installs
 for the current user without needing administrator rights. On the first setup
 screen, choose whether to **Launch WARDOGS SlotSpot after setup** and **Start
@@ -22,13 +22,13 @@ WARDOGS SlotSpot runs in the notification area near the clock, not in a main win
 You can also open it from Start. Launching the app does not start monitoring
 the game. Close it from its tray icon before upgrading or uninstalling it.
 
-The MSI and standalone `WarDogsSlotSpot.exe` both include the .NET runtime. You don't
+The MSI and standalone `WardogsSlotSpot.exe` both include the .NET runtime. You don't
 need to install Python or .NET to run either release. If you use the standalone
 EXE, enable startup from the tray settings once to register it with Windows.
 
 ## Pick a card and wait
 
-1. Run `WarDogsSlotSpot.exe` and open the game's faction selection screen.
+1. Run `WardogsSlotSpot.exe` and open the game's faction selection screen.
 2. Hold **Ctrl+Alt and left-click anywhere inside the desired team card**.
    Black space, the emblem, and the player count all work, even when the team
    is unavailable. WARDOGS SlotSpot identifies the blue/red/green card row and
@@ -102,9 +102,9 @@ wix extension add WixToolset.UI.wixext/6.0.2
 .\build.bat
 ```
 
-The build writes `dist\WarDogsSlotSpot.exe` and, when requested, `dist\WarDogsSlotSpot.msi`.
+The build writes `dist\WardogsSlotSpot.exe` and, when requested, `dist\WardogsSlotSpot.msi`.
 Close any running instance before testing a rebuilt executable. Settings and
-logs are stored in `%APPDATA%\WarDogsSlotSpot`. On first launch, the app carries
+logs are stored in `%APPDATA%\WardogsSlotSpot`. On first launch, the app carries
 over shortcuts and banner position from `%APPDATA%\WDAutoJoin` or, if absent,
 `%APPDATA%\WardogsClicker`. The MSI upgrades existing WDAutoJoin installations.
 
@@ -114,7 +114,7 @@ version locally, run `build.bat v0.0.1`.
 
 ### Build-time configuration
 
-Edit [BuildConfig.cs](src/WarDogsSlotSpot/BuildConfig.cs), then rebuild with
+Edit [BuildConfig.cs](src/WardogsSlotSpot/BuildConfig.cs), then rebuild with
 `build.bat` or the PowerShell script. For example:
 
 ```csharp
@@ -150,8 +150,8 @@ Tags use `vMAJOR.MINOR.PATCH` (up to `255.255.65535` for Windows Installer).
 The solution contains a .NET 10 WinForms app and an xUnit test project:
 
 ```text
-src/WarDogsSlotSpot/        Windows tray app, screen capture, and click handling
-tests/WarDogsSlotSpot.Tests/ Unit and regression tests
+src/WardogsSlotSpot/        Windows tray app, screen capture, and click handling
+tests/WardogsSlotSpot.Tests/ Unit and regression tests
 tests/fixtures/        Original game screenshots
 scripts/build.ps1      Versioned executable and MSI build
 installer/             WiX installer definition
@@ -160,7 +160,7 @@ installer/             WiX installer definition
 From the repository root on Windows:
 
 ```powershell
-dotnet run --project src/WarDogsSlotSpot
+dotnet run --project src/WardogsSlotSpot
 dotnet test -c Release
 ```
 

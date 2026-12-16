@@ -6,4 +6,4 @@ if "%~1"=="" (
 ) else (
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1 -Msi -Tag "%~1" || exit /b 1
 )
-echo Built dist\WarDogsSlotSpot.msi and dist\WarDogsSlotSpot.exe
+echo Built dist\WardogsSlotSpot.msi and dist\WardogsSlotSpot.exe

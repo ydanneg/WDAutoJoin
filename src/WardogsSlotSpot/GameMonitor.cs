@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace WarDogsSlotSpot;
+namespace WardogsSlotSpot;
 
 internal interface IGameScreen
 {

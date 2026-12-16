@@ -1,6 +1,6 @@
 using System.Drawing.Imaging;
 
-namespace WarDogsSlotSpot.Tests;
+namespace WardogsSlotSpot.Tests;
 
 public sealed class DetectionTests
 {

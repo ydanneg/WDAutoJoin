@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/WardogsSlotSpot/WardogsSlotSpot.csproj" />
+  <Project Path="tests/WardogsSlotSpot.Tests/WardogsSlotSpot.Tests.csproj" />
+</Solution>
