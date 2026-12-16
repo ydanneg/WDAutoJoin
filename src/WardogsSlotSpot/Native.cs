@@ -14,7 +14,7 @@ internal static class Native
     internal const int NoActivate = 3;
     internal const int LowLevelKeyboardHook = 13;
     internal const int LowLevelMouseHook = 14;
-    internal const int OverlayStyle = 0x08000080; // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+    internal const int OverlayStyle = 0x08000088; // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST
     internal const nuint JoinInputMarker = 0x5744414A; // WDAJ in dwExtraInfo
 
     [StructLayout(LayoutKind.Sequential)]

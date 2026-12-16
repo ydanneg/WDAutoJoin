@@ -15,7 +15,11 @@ internal sealed class Banner : Form
         Size = BuildConfig.BannerSize;
         Cursor = Cursors.SizeAll;
         DoubleBuffered = true;
-        _ = Handle;
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
         // Exclude the banner even when it was dragged over the card row.
         if (!Native.SetWindowDisplayAffinity(Handle, 0x11))
             Program.Log(new System.ComponentModel.Win32Exception());

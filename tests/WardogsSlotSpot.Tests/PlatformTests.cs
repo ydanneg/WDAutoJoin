@@ -159,6 +159,25 @@ public sealed class PlatformTests
     }
 
     [Fact]
+    public void WaitingBannerKeepsItsNativeTopmostStyleWhenShownAgain()
+    {
+        const int extendedStyle = -20;
+        const int topmost = 0x00000008;
+        const int noActivate = 0x08000000;
+        using var banner = new Banner();
+        banner.SetStatus(Color.Green, "Green · waiting (0)");
+        banner.Place(new Point(20, 30));
+        Assert.Equal(topmost | noActivate, GetWindowLong(banner.Handle, extendedStyle) & (topmost | noActivate));
+
+        banner.Hide();
+        banner.Place(new Point(20, 30));
+        Assert.Equal(topmost | noActivate, GetWindowLong(banner.Handle, extendedStyle) & (topmost | noActivate));
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    [Fact]
     public void BannerFollowsClientBoundsAndClampsToTheTargetMonitor()
     {
         var cards = Rectangle.FromLTRB(60, 100, 660, 340);
