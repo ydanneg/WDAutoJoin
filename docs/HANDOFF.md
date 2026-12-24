@@ -4,6 +4,56 @@ Last updated: December 24, 2026.
 
 ## Latest work
 
+At the owner's explicit request to crop using code, prepared two Store PNG copies
+from the real captures: crop (928, 526, 704, 432), then exact 2x pixel duplication
+to 1408 x 864. Original JPEGs remain unchanged. Added
+tools/Prepare-StoreScreenshots.ps1 and screenshots/crops.json with source/output
+hashes and processing provenance. The helper executed successfully and compared
+every saved crop pixel and each 2x2 upload block against the decoded original;
+both source SHA-256 hashes were unchanged. Inspected both output images. Removed
+screen edges, FPS/controls and excess background while retaining the whole card
+dialog and actual banner. Earlier imagegen previews altered details and are not
+selected; only the deterministic PNG copies are Store upload candidates. English
+game/app and Russian game/English app copies are distinguished in the capture
+index. Microsoft's current desktop screenshot guidance requires PNG, minimum
+1366 x 768 and maximum 50 MB. No Store upload, archive regeneration or application
+rebuild was needed for this asset-only step. Reviewed links/paths and diff.
+
+Added the explicit, process-only `--capture-banner` launch flag for real Store
+screenshots. Normal launches continue to exclude the status banner from capture;
+the flag allows capture without changing saved settings or startup registration.
+Keep the banner outside the card row during this session. Exit and relaunch
+without the flag afterward. Usage is in [tools/README.md](../tools/README.md).
+Classic tests: 63 passed. Store tests: 68 passed. Root portable build 1.0.0 passed
+(existing NU1900 vulnerability-metadata network warning). MSIX/MSI and the bound
+Store ZIP were not rebuilt and do not yet include this code change.
+
+Captured the actual game selection screen twice at 2560 x 1440, saved as original
+JPEGs under ignored publish/store-screenshots/2026-12-24. Both captures omit the
+banner and are not approved Store screenshots. The first restart attempt was
+interrupted by physical Escape; on the next turn stopped monitoring with the
+existing shortcut, stopped the workspace dist copy and launched
+publish/win-x64/WardogsSlotSpot.exe --capture-banner as the actual user with
+WindowStyle Normal. Faction selection must be repeated before capturing the
+banner.
+
+Subsequently captured the actual green waiting banner beneath the faction cards
+at 2560 x 1440, saved the original JPEG under
+[packaging/store/assets/screenshots](../packaging/store/assets/screenshots/README.md),
+and recorded its SHA-256/provenance. App text is English and game text is Russian;
+this is a candidate, not a complete localized Store screenshot set. No crop,
+resize or compositing was applied. Stopped monitoring with Ctrl+Alt+F10 and
+restarted the exact workspace portable EXE without --capture-banner. Selection
+must be repeated to resume monitoring. Existing Store ZIP/MSIX remain unchanged.
+
+At the owner's request, started another --capture-banner session for a fully
+English game/app capture. Captured SELECT FACTION with the actual green waiting
+banner at 2560 x 1440, saved the original unedited JPEG in
+packaging/store/assets/screenshots/en-us, and recorded its SHA-256 in the capture
+index. Stopped monitoring with Ctrl+Alt+F10 and relaunched the same portable EXE
+without the flag. Game language remains English. No additional application code
+or build changes were needed; MSIX/Store ZIP were not regenerated.
+
 Updated both privacy policies to disclose locally saved click-delay ranges.
 Rebuilt production/development MSIX 1.0.0.0 and the matching 20-file Store ZIP;
 distribution, version and bundle-integrity regression checks passed. Exact

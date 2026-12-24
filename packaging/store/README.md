@@ -67,9 +67,13 @@ the terms of use. Keep this notice when copying the descriptions to Partner Cent
 
 The release ZIP snapshots both listing/privacy languages and all existing English
 artwork. It is an archive for review/manual entry, not an automatic submission.
-Russian artwork and real application screenshots are still pending. Suggested
-real captures are faction waiting with the overlay, tray/Settings, and a paused
-state. Use captures of the actual final version and review third-party image rights.
+The [cropped Store PNGs and real faction-waiting originals](assets/screenshots/README.md)
+show the actual overlay beneath the cards, including a fully English game/app
+candidate. Store copies use exact pixel duplication after cropping; originals
+remain unchanged. Settings captures, Russian artwork and localized screenshot
+review remain pending. Use
+captures of the actual final version and review third-party image rights. The
+existing ZIP does not include these new captures.
 
 ## First-submission checklist
 

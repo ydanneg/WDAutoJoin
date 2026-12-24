@@ -1,0 +1,49 @@
+{
+    "schemaVersion":  1,
+    "captures":  [
+                     {
+                         "source":  "faction-waiting-green-2560x1440.jpg",
+                         "sourceSha256":  "c5b351d76f25d46f9be8093f275c412dc28da66fb08101c7f707a18d5f133f76",
+                         "crop":  {
+                                      "file":  "cropped/faction-waiting-green-704x432.png",
+                                      "x":  928,
+                                      "y":  526,
+                                      "width":  704,
+                                      "height":  432,
+                                      "sha256":  "fea7476948bf1bd4756c4a7200a81618b484ef41faa98e86c3d3599c948fb132"
+                                  },
+                         "upload":  {
+                                        "file":  "upload/faction-waiting-green-1408x864.png",
+                                        "width":  1408,
+                                        "height":  864,
+                                        "scale":  2,
+                                        "method":  "Exact 2x2 pixel duplication; no smoothing or generation",
+                                        "sha256":  "47b983ab2c9052a7191c73d9771c172de3105dd1eca9c83c018b49966b60ae54",
+                                        "bytes":  296937
+                                    },
+                         "everyPixelVerified":  true
+                     },
+                     {
+                         "source":  "en-us/faction-waiting-green-2560x1440.jpg",
+                         "sourceSha256":  "3d4246470cafb8786eb8af65d5e6d5046016d6913cf75ac1fef1f134b507b24b",
+                         "crop":  {
+                                      "file":  "en-us/cropped/faction-waiting-green-704x432.png",
+                                      "x":  928,
+                                      "y":  526,
+                                      "width":  704,
+                                      "height":  432,
+                                      "sha256":  "b52d6929824caf1ae00a0fa5a9558f5a0c73d3151a5500c1626944c2d0aaab9b"
+                                  },
+                         "upload":  {
+                                        "file":  "en-us/upload/faction-waiting-green-1408x864.png",
+                                        "width":  1408,
+                                        "height":  864,
+                                        "scale":  2,
+                                        "method":  "Exact 2x2 pixel duplication; no smoothing or generation",
+                                        "sha256":  "1fae8ddfe3f47cf9ec04472ec0f42989c5b8a5e2990cc20839ca5c741d11e858",
+                                        "bytes":  293455
+                                    },
+                         "everyPixelVerified":  true
+                     }
+                 ]
+}

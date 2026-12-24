@@ -95,8 +95,9 @@ The Store ZIP includes all inventoried English artwork, upload selection, public
 product/package identity, English/Russian listing Markdown and feature JSON,
 English/Russian privacy text and certification notes. Its manifest records each
 file's bytes and SHA-256, the release version, product ID and the exact MSIX hash.
-Russian artwork and real application screenshots are still pending; the bundle
-does not pretend that English artwork is a Russian screenshot set.
+Russian artwork and a complete localized screenshot set are still pending. The
+[real application captures](packaging/store/assets/screenshots/README.md)
+are separate from the existing bundle. English artwork is not a Russian screenshot set.
 
 The validator rejects wrong versions/packages, tampered, missing or extra files,
 duplicate names and unsafe ZIP paths. Validation does not extract files or

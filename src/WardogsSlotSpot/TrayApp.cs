@@ -12,7 +12,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private readonly string settingsPath;
     private readonly Control dispatcher = new();
-    private readonly Banner banner = new();
+    private readonly Banner banner;
     private readonly NotifyIcon tray = new();
     private readonly TrayMenu menu = new();
     private readonly TrayIcons icons = new();
@@ -26,8 +26,9 @@ internal sealed class TrayApp : ApplicationContext
     private readonly Queue<Selection> pendingSelections = new();
     private volatile bool disposed;
 
-    internal TrayApp(string settingsPath)
+    internal TrayApp(string settingsPath, bool captureBanner = false)
     {
+        banner = new Banner(excludeFromCapture: !captureBanner);
         this.settingsPath = settingsPath;
         try
         {

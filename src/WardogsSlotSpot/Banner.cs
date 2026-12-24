@@ -2,11 +2,13 @@ namespace WardogsSlotSpot;
 
 internal sealed class Banner : Form
 {
+    private readonly bool excludeFromCapture;
     private Color teamColor;
     private string status = "";
 
-    internal Banner()
+    internal Banner(bool excludeFromCapture = true)
     {
+        this.excludeFromCapture = excludeFromCapture;
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
@@ -20,8 +22,9 @@ internal sealed class Banner : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        // Exclude the banner even when it was dragged over the card row.
-        if (!Native.SetWindowDisplayAffinity(Handle, 0x11))
+        // Normally exclude the banner even when dragged over the card row.
+        // An explicit capture session allows a real screenshot of the overlay.
+        if (!Native.SetWindowDisplayAffinity(Handle, excludeFromCapture ? 0x11u : 0u))
             Program.Log(new System.ComponentModel.Win32Exception());
     }
 

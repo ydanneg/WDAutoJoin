@@ -24,7 +24,8 @@ internal static class Program
 
             ApplicationConfiguration.Initialize();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
-            using var app = new TrayApp(AppSettings.ResolvePath(AppData));
+            bool captureBanner = args.Contains("--capture-banner", StringComparer.OrdinalIgnoreCase);
+            using var app = new TrayApp(AppSettings.ResolvePath(AppData), captureBanner);
             app.Start();
             Application.Run(app);
             return 0;
