@@ -53,6 +53,7 @@ hash remains unchanged; no application rebuild was needed for wording changes.
 
 ## Identity and screenshots
 
+- Partner Center product page: [WARDOGS SlotSpot](https://partner.microsoft.com/en-us/dashboard/products/9NLCTSC4LQ7S/overview).
 - Name: `Synebot.WARDOGSSlotSpot`.
 - Publisher: `CN=137FA3D6-A060-4010-8E65-2CBA643CCF23`.
 - Publisher display name: `Synebot`.

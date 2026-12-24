@@ -7,6 +7,8 @@ screenshot. No package has been uploaded or submitted by these scripts.
 Current local upload files, exact hashes and validation limits are recorded in
 [STORE-UPLOAD.md](../../docs/STORE-UPLOAD.md). The handoff ZIP includes the
 production MSIX, matching materials and selected cropped screenshots.
+Open the [WARDOGS SlotSpot product page in Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9NLCTSC4LQ7S/overview)
+to manage this listing.
 
 - Product ID: 9NLCTSC4LQ7S, recorded in product.json.
 - Name: Synebot.WARDOGSSlotSpot.
