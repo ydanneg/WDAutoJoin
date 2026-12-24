@@ -3,8 +3,9 @@ namespace WardogsSlotSpot;
 internal enum ClickPhase { Idle, Moving, Pressed, Released }
 
 internal sealed class JoinClick(Func<Point> getPosition, Action<Point> move, Action<bool> button,
-    Func<double> clock, int moveSettleMs = BuildConfig.MoveSettleMs)
+    Func<double> clock, int moveSettleMs = BuildConfig.MoveSettleMs, ClickTimingSettings? timing = null)
 {
+    private readonly ClickTimingSettings timings = timing ?? ClickTimingSettings.Defaults;
     private Point previous;
     private double deadline;
 
@@ -34,12 +35,12 @@ internal sealed class JoinClick(Func<Point> getPosition, Action<Point> move, Act
             case ClickPhase.Moving:
                 button(true);
                 Phase = ClickPhase.Pressed;
-                deadline = now + BuildConfig.ButtonHoldMs / 1000.0;
+                deadline = now + timings.Hold.Sample() / 1000.0;
                 break;
             case ClickPhase.Pressed:
                 button(false);
                 Phase = ClickPhase.Released;
-                deadline = now + BuildConfig.ReleaseSettleMs / 1000.0;
+                deadline = now + timings.Release.Sample() / 1000.0;
                 return true;
             case ClickPhase.Released:
                 Cancel();

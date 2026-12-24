@@ -9,6 +9,7 @@ internal sealed class CardWatch
     private bool initialAvailable;
     private int matches;
     private double retryAt;
+    private readonly ClickTimingSettings timings;
 
     internal nint Window { get; }
     internal int Team { get; }
@@ -20,8 +21,10 @@ internal sealed class CardWatch
     internal bool Paused { get; private set; }
     internal bool Ready => initialAvailable || matches >= BuildConfig.AvailableFrames;
 
-    internal CardWatch(nint window, int team, CardLayout layout, Bitmap image, Point clickPosition)
+    internal CardWatch(nint window, int team, CardLayout layout, Bitmap image, Point clickPosition,
+        ClickTimingSettings? timing = null)
     {
+        timings = timing ?? ClickTimingSettings.Defaults;
         Window = window;
         Team = team;
         WindowSize = image.Size;
@@ -47,7 +50,7 @@ internal sealed class CardWatch
     internal void Clicked(double now)
     {
         ClearAvailability();
-        retryAt = now + BuildConfig.RetryDelayMs / 1000.0;
+        retryAt = now + timings.Retry.Sample() / 1000.0;
     }
 
     internal WatchAction Observe(Bitmap image, double now)

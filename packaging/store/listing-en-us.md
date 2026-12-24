@@ -20,6 +20,8 @@ and tray icon show the selected faction and current status. Drag the banner to
 place it where you want. To stop monitoring, hold Ctrl+Alt and left-click outside
 the cards within the game window, press Ctrl+Alt+F10, or use the tray menu.
 The selection and stop shortcuts can be changed in Settings.
+Advanced settings offer fixed or randomized ranges for the delay before clicking,
+button hold, cursor return and retry interval.
 
 Monitoring pauses when you switch to another application. The app runs in the
 notification area near the clock and does not start watching the game until you
@@ -34,6 +36,13 @@ with the blue, red and green cards side by side. Keep the game active while
 waiting. Borderless/windowed mode may be needed for screen capture and the
 overlay. Automatic clicks are attempts; the app cannot guarantee a successful
 join. Changes to the game's interface can affect detection.
+
+Use at your own risk. The developer does not guarantee that using this utility
+is permitted by game or server rules, or that it will not lead to account
+restrictions, suspension or a ban. Game rules, anti-cheat systems and enforcement
+may change; sanctions may occur in the future even if previous use caused none.
+Randomized delays do not guarantee undetectability or protection from sanctions.
+Check the applicable game and server rules before using the utility.
 
 This is an independent utility and is not affiliated with or endorsed by the
 developers or publisher of WARDOGS.

@@ -28,11 +28,14 @@ internal sealed class WindowsGameScreen : IGameScreen
 internal enum MonitorState { Show, Hidden, Paused, Dragging, Closed, Resized, MovedDuringClick, MovedDuringCapture, Missing }
 
 internal sealed class GameMonitor(CardWatch watch, IGameScreen screen, JoinClick click, Func<double> clock,
-    Action hideBanner)
+    Action hideBanner, ClickTimingSettings? timing = null)
 {
+    private readonly ClickTimingSettings timings = timing ?? ClickTimingSettings.Defaults;
+    private double? clickAt;
     private Rectangle clickBounds;
     internal CardWatch Watch { get; } = watch;
     internal int Attempts { get; private set; }
+    internal bool WaitingToClick => clickAt.HasValue;
 
     internal MonitorState Tick(bool dragging = false)
     {
@@ -46,7 +49,10 @@ internal sealed class GameMonitor(CardWatch watch, IGameScreen screen, JoinClick
         if (bounds.Size != Watch.WindowSize)
             return MonitorState.Resized;
         if (dragging)
+        {
+            clickAt = null;
             return MonitorState.Dragging;
+        }
 
         if (click.Active)
         {
@@ -82,8 +88,20 @@ internal sealed class GameMonitor(CardWatch watch, IGameScreen screen, JoinClick
         }
 
         if (action == WatchAction.Stop)
+        {
+            clickAt = null;
             return MonitorState.Missing;
+        }
         if (action != WatchAction.Click || screen.SelectionGestureHeld())
+        {
+            clickAt = null;
+            return MonitorState.Show;
+        }
+
+        // Keep capturing during the reaction delay: an opening may close before it expires.
+        double now = clock();
+        clickAt ??= now + timings.Reaction.Sample() / 1000.0;
+        if (now < clickAt.Value)
             return MonitorState.Show;
         if (screen.ClientBounds(window) != bounds)
             return MonitorState.MovedDuringCapture;
@@ -92,6 +110,7 @@ internal sealed class GameMonitor(CardWatch watch, IGameScreen screen, JoinClick
 
         // The banner can cover the selected point if the user dragged it there.
         hideBanner();
+        clickAt = null;
         clickBounds = bounds;
         Point target = Watch.ClickPosition;
         target.Offset(bounds.Location);
@@ -109,6 +128,7 @@ internal sealed class GameMonitor(CardWatch watch, IGameScreen screen, JoinClick
 
     internal void CancelClick()
     {
+        clickAt = null;
         try
         {
             click.Cancel();

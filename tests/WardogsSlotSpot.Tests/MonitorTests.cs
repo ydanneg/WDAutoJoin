@@ -4,6 +4,12 @@ namespace WardogsSlotSpot.Tests;
 
 public sealed class MonitorTests
 {
+    // Keep exact-deadline regressions independent of the randomized product defaults.
+    private static readonly ClickTimingSettings FixedTiming = new()
+    {
+        Reaction = new(0, 0), Hold = new(30, 30), Release = new(30, 30), Retry = new(125, 125),
+    };
+
     [Theory]
     [InlineData(0, "b0r1g0", "b1r0g0", false)]
     [InlineData(1, "b1r0g0", "b0r1g0", false)]
@@ -137,6 +143,131 @@ public sealed class MonitorTests
         Assert.Equal(MonitorState.Closed, session.Monitor.Tick());
     }
 
+    [Fact]
+    public void DelayedClickRechecksAvailabilityAndRestartsAfterAnOpeningCloses()
+    {
+        using Bitmap bright = Captures.Load("b1r0g1");
+        using Bitmap dim = Captures.Load("b1r0g0");
+        var session = new Session(bright, 2, FixedTiming with { Reaction = new(100, 100) });
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        Assert.True(session.Monitor.WaitingToClick);
+        Assert.Equal(session.OriginalCursor, session.Cursor);
+        Assert.Empty(session.Buttons);
+        session.Screen.Image = dim;
+        Assert.Equal(MonitorState.Show, session.Step(.101));
+        Assert.False(session.Monitor.WaitingToClick);
+        Assert.Empty(session.Buttons);
+        session.Screen.Image = bright;
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        Assert.Equal(MonitorState.Show, session.Step(.099));
+        Assert.Empty(session.Buttons);
+        Assert.Equal(MonitorState.Hidden, session.Step(.002));
+        Assert.Equal((true, session.Target, session.Now), Assert.Single(session.Buttons));
+    }
+
+    [Fact]
+    public void RandomReactionExpiresWithinItsRangeAndResetsAfterFocusLossOrGesture()
+    {
+        using Bitmap bright = Captures.Load("b1r0g1");
+        var session = new Session(bright, 2, FixedTiming with { Reaction = new(100, 150) });
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        Assert.Equal(MonitorState.Show, session.Step(.099));
+        session.Screen.Foreground = false;
+        Assert.Equal(MonitorState.Paused, session.Step(1));
+        Assert.False(session.Monitor.WaitingToClick);
+        session.Screen.Foreground = true;
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        session.Screen.GestureHeld = true;
+        Assert.Equal(MonitorState.Show, session.Step(1));
+        Assert.False(session.Monitor.WaitingToClick);
+        session.Screen.GestureHeld = false;
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        Assert.Equal(MonitorState.Show, session.Step(.099));
+        Assert.Empty(session.Buttons);
+        Assert.Equal(MonitorState.Hidden, session.Step(.052));
+        Assert.Single(session.Buttons);
+    }
+
+    [Fact]
+    public void CustomHoldCursorReturnAndRetryDelaysAreUsedAndHeldPressCanBeCancelled()
+    {
+        using Bitmap bright = Captures.Load("b1r0g1");
+        var timing = FixedTiming with { Hold = new(80, 80), Release = new(60, 60), Retry = new(300, 300) };
+        var session = new Session(bright, 2, timing);
+        Assert.Equal(MonitorState.Hidden, session.Monitor.Tick());
+        Assert.Equal(MonitorState.Hidden, session.Step(.079));
+        Assert.Single(session.Buttons);
+        Assert.Equal(MonitorState.Hidden, session.Step(.002));
+        Assert.Equal(2, session.Buttons.Count);
+        Assert.Equal(1, session.Monitor.Attempts);
+        Assert.Equal(MonitorState.Hidden, session.Step(.059));
+        Assert.Equal(session.Target, session.Cursor);
+        Assert.Equal(MonitorState.Show, session.Step(.002));
+        Assert.Equal(session.OriginalCursor, session.Cursor);
+        Assert.Equal(MonitorState.Show, session.Step(.238));
+        Assert.Equal(2, session.Buttons.Count);
+        Assert.Equal(MonitorState.Hidden, session.Step(.002));
+        Assert.Equal(3, session.Buttons.Count);
+        session.Screen.Foreground = false;
+        Assert.Equal(MonitorState.Paused, session.Monitor.Tick());
+        Assert.False(session.Buttons[3].Down);
+        Assert.Equal(session.OriginalCursor, session.Cursor);
+        Assert.Equal(1, session.Monitor.Attempts);
+    }
+
+    [Fact]
+    public void MissingCardsAndDraggingDiscardPendingReactionDelay()
+    {
+        using Bitmap bright = Captures.Load("b1r0g1");
+        using var blank = new Bitmap(bright.Width, bright.Height, PixelFormat.Format24bppRgb);
+        var session = new Session(bright, 2, FixedTiming with { Reaction = new(100, 100) });
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        session.Screen.Image = blank;
+        Assert.Equal(MonitorState.Show, session.Step(.101));
+        Assert.False(session.Monitor.WaitingToClick);
+        session.Screen.Image = bright;
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        Assert.Equal(MonitorState.Dragging, session.Monitor.Tick(dragging: true));
+        Assert.False(session.Monitor.WaitingToClick);
+        Assert.Equal(MonitorState.Show, session.Step(1));
+        Assert.Empty(session.Buttons);
+        Assert.Equal(MonitorState.Hidden, session.Step(.101));
+    }
+
+    [Fact]
+    public void StopDiscardsPendingClickWithoutPressingOrMovingTheCursor()
+    {
+        using Bitmap bright = Captures.Load("b1r0g1");
+        var session = new Session(bright, 2, FixedTiming with { Reaction = new(100, 100) });
+        Assert.Equal(MonitorState.Show, session.Monitor.Tick());
+        Assert.True(session.Monitor.WaitingToClick);
+        session.Monitor.CancelClick();
+        session.Monitor.CancelClick();
+        Assert.False(session.Monitor.WaitingToClick);
+        Assert.Empty(session.Buttons);
+        Assert.Equal(session.OriginalCursor, session.Cursor);
+        Assert.Equal(0, session.Monitor.Attempts);
+    }
+
+    [Fact]
+    public void RandomRetryNeverStartsBeforeItsMinimumAndCompletesByItsMaximum()
+    {
+        using Bitmap bright = Captures.Load("b1r0g1");
+        var timing = FixedTiming with { Hold = new(1, 1), Release = new(0, 0), Retry = new(100, 200) };
+        var session = new Session(bright, 2, timing);
+        Assert.Equal(MonitorState.Hidden, session.Monitor.Tick());
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            Assert.Equal(MonitorState.Hidden, session.Step(.002));
+            Assert.Equal(attempt + 1, session.Monitor.Attempts);
+            Assert.Equal(MonitorState.Show, session.Step(.001));
+            Assert.Equal(MonitorState.Show, session.Step(.098));
+            Assert.Equal(2 * (attempt + 1), session.Buttons.Count);
+            Assert.Equal(MonitorState.Hidden, session.Step(.102));
+        }
+        session.Monitor.CancelClick();
+    }
+
     private sealed class Session
     {
         internal FakeScreen Screen { get; }
@@ -149,16 +280,17 @@ public sealed class MonitorTests
         internal Point Target => new(Screen.Bounds.Left + Monitor.Watch.ClickPosition.X,
             Screen.Bounds.Top + Monitor.Watch.ClickPosition.Y);
 
-        internal Session(Bitmap image, int team)
+        internal Session(Bitmap image, int team, ClickTimingSettings? timing = null)
         {
+            timing ??= FixedTiming;
             Point point = Captures.Centers[team];
             CardLayout layout = CardDetection.Detect(image, point);
-            var watch = new CardWatch(42, team, layout, image, point);
+            var watch = new CardWatch(42, team, layout, image, point, timing);
             Screen = new FakeScreen(image);
             Cursor = OriginalCursor;
             var click = new JoinClick(() => Cursor, point => Cursor = point,
-                down => Buttons.Add((down, Cursor, Now)), () => Now);
-            Monitor = new GameMonitor(watch, Screen, click, () => Now, () => Hides++);
+                down => Buttons.Add((down, Cursor, Now)), () => Now, timing: timing);
+            Monitor = new GameMonitor(watch, Screen, click, () => Now, () => Hides++, timing);
         }
 
         internal MonitorState Step(double seconds)

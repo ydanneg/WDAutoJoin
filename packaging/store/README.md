@@ -50,6 +50,7 @@ wrappers and copy their outputs into dist/store/. Canonical new outputs use publ
 | --- | --- |
 | English description | [listing-en-us.md](listing-en-us.md) |
 | Russian description | [listing-ru-ru.md](listing-ru-ru.md) |
+| Terms of use and game-account risk notice (English / Russian) | [TERMS.md](../../TERMS.md) |
 | Localized features | [listing/README.md](listing/README.md) |
 | Canonical privacy text | [privacy-policy.md](privacy-policy.md) |
 | Russian privacy translation | [privacy/ru-ru.md](privacy/ru-ru.md) |
@@ -60,6 +61,9 @@ Paste the reviewed privacy policy directly into Partner Center's policy-text
 field, or provide a public HTTPS URL if preferred. Separate hosting is not
 mandatory. Policy entry remains manual; no script uploads or verifies saved
 Partner Center text. [Microsoft privacy/support fields](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/support-info).
+
+Both listing descriptions include the account restriction/ban risk notice from
+the terms of use. Keep this notice when copying the descriptions to Partner Center.
 
 The release ZIP snapshots both listing/privacy languages and all existing English
 artwork. It is an archive for review/manual entry, not an automatic submission.

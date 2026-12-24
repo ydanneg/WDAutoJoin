@@ -99,9 +99,9 @@ internal sealed class TrayApp : ApplicationContext
         CardLayout layout = CardDetection.Detect(selection.Image, selection.Position);
         CheckSelectionWindow(selection);
         int team = layout.TeamAt(selection.Position);
-        var watch = new CardWatch(selection.Window, team, layout, selection.Image, selection.Position);
-        var click = new JoinClick(Native.CursorPosition, Native.MoveCursor, Native.SendButton, Now);
-        monitor = new GameMonitor(watch, screen, click, Now, banner.Hide);
+        var watch = new CardWatch(selection.Window, team, layout, selection.Image, selection.Position, settings.ClickTiming);
+        var click = new JoinClick(Native.CursorPosition, Native.MoveCursor, Native.SendButton, Now, timing: settings.ClickTiming);
+        monitor = new GameMonitor(watch, screen, click, Now, banner.Hide, settings.ClickTiming);
         SetTrayIcon(icons.ForTeam(team));
         ShowWatch(monitor);
         if (watch.Ready)
@@ -207,9 +207,11 @@ internal sealed class TrayApp : ApplicationContext
         string team = Texts.Team(watch.Team);
         string status = watch.MissingSince.HasValue
             ? Texts.Get("banner_missing", team, current.Attempts, Math.Ceiling(watch.Remaining))
-            : watch.Ready
-                ? Texts.Get("banner_ready", team, current.Attempts)
-                : Texts.Get("banner_waiting", team, current.Attempts, settings.StopShortcut);
+            : current.WaitingToClick
+                ? Texts.Get("banner_delay", team, current.Attempts)
+                : watch.Ready
+                    ? Texts.Get("banner_ready", team, current.Attempts)
+                    : Texts.Get("banner_waiting", team, current.Attempts, settings.StopShortcut);
         banner.SetStatus(BuildConfig.TeamColors[watch.Team], status);
         SetTrayText(status);
         Rectangle bounds = screen.ClientBounds(watch.Window);
@@ -263,7 +265,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private void OpenTrayMenu()
     {
-        switch (menu.Show())
+        switch (menu.Show(monitor is not null))
         {
             case 1: ShowSettings(); break;
             case 2: Stop(); break;

@@ -5,7 +5,7 @@ namespace WardogsSlotSpot;
 
 internal sealed class TrayMenu : NativeWindow, IDisposable
 {
-    internal int Show()
+    internal int Show(bool monitoring)
     {
         // A native popup needs a top-level owner to dismiss when another window activates.
         if (Handle == 0)
@@ -21,7 +21,7 @@ internal sealed class TrayMenu : NativeWindow, IDisposable
         try
         {
             if (!Native.AppendMenu(menu, 0, 1, Texts.Get("settings_menu"))
-                || !Native.AppendMenu(menu, 0, 2, Texts.Get("stop_menu"))
+                || !Native.AppendMenu(menu, monitoring ? 0u : 1u, 2, Texts.Get("stop_menu")) // MF_GRAYED while idle.
                 || !Native.AppendMenu(menu, 0, 3, Texts.Get("quit_menu")))
                 throw new Win32Exception();
 

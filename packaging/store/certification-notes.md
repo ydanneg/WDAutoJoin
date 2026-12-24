@@ -26,12 +26,17 @@ modify game files, or use a network service.
    modifier, stop shortcut and sign-in startup control are available. Startup
    is initially disabled. Save closes Settings. The Russian interface is used
    when Windows' UI language is Russian; other UI languages use English.
+   With monitoring inactive, **Stop** in the tray menu is disabled. Expand
+   **Advanced settings** to review delay ranges (milliseconds): before click
+   0–180, hold 30–90, cursor return 30–120, retry 125–500. Different endpoints
+   randomize that delay on each attempt. Verify edited ranges survive Save and
+   reopening Settings; **Reset delays** restores the defaults before saving.
 3. Install and launch WARDOGS separately, at the same privilege level as the
    utility. Open the faction-selection screen in borderless/windowed mode.
 4. Hold **Ctrl+Alt** and left-click inside the desired blue/red/green faction
    card. Release the keys and mouse button. A colored status banner appears and
    the tray icon changes color. If the card is available, clicking can start
-   immediately after releasing the selection gesture.
+   after releasing the selection gesture and waiting for the configured reaction delay.
 5. When the card is available, observe an automatic click attempt and an updated
    attempt counter. Successful joining depends on the game and available slots.
 6. Switch away from the game: monitoring pauses and the banner hides. Return to
@@ -40,6 +45,9 @@ modify game files, or use a network service.
    menu. Changing window size also stops monitoring. Opening the utility's
    Settings stops monitoring.
 7. Drag the status banner during monitoring to change its saved position.
+   With a nonzero before-click delay, verify a card that becomes unavailable
+   during the delay is not clicked, and switching away cancels the pending delay.
+   Restore default delays after this check.
 8. Enable sign-in startup from Settings. Disable it in Windows **Apps → Startup**
    and confirm the app does not override the Windows choice. A disabled control
    explains that startup is controlled by Windows Settings or an administrator.
