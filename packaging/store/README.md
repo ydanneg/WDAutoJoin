@@ -4,10 +4,20 @@ The user created the **WARDOGS SlotSpot** MSIX/PWA record in Partner Center on
 December 24, 2026. Package identity was copied from the supplied Product identity
 screenshot. No package has been uploaded or submitted by these scripts.
 
+Current local upload files, exact hashes and validation limits are recorded in
+[STORE-UPLOAD.md](../../docs/STORE-UPLOAD.md). The handoff ZIP includes the
+production MSIX, matching materials and selected cropped screenshots.
+
 - Product ID: 9NLCTSC4LQ7S, recorded in product.json.
 - Name: Synebot.WARDOGSSlotSpot.
 - Publisher: CN=137FA3D6-A060-4010-8E65-2CBA643CCF23.
 - Publisher display name: Synebot.
+- Public support/privacy contact: wardogsslotspot@synebot.com (owner-supplied
+  December 25, 2026; mailbox delivery not tested).
+
+The repository and issue tracker are private. Do not enter their URLs as
+customer-facing support, website or privacy-policy links. Use the email above;
+leave the optional website field empty until a public product website exists.
 
 [identity.json](identity.json) contains public package identifiers, not credentials.
 The manifest template is [../AppxManifest.xml](../AppxManifest.xml).

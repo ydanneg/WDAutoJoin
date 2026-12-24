@@ -65,11 +65,9 @@ WARDOGS; faction; auto join; slot; tray utility
 Windows desktop, x64, Windows 10 build 19041 or later; WARDOGS installed
 separately. The package includes its .NET runtime.
 
-## Support and website
+## Support
 
-Support: https://github.com/ydanneg/WDAutoJoin/issues
-
-Website: https://github.com/ydanneg/WDAutoJoin
+Support and privacy enquiries: wardogsslotspot@synebot.com
 
 Privacy policy: paste the reviewed privacy-policy.md text directly into Partner Center, or provide a public HTTPS URL.
 

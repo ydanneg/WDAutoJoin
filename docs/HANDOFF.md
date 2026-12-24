@@ -1,8 +1,53 @@
 # Session handoff
 
-Last updated: December 24, 2026.
+Last updated: December 25, 2026.
 
 ## Latest work
+
+Compared the local QuietPlease canonical privacy policy/translation read-only at
+the owner's request. Expanded WARDOGS policies to cover publisher/scope, initial
+whole-window capture, local screen processing, global input hooks, settings and
+timestamped exception logs, legacy migration/shared storage, startup registration,
+retention/deletion and voluntary support correspondence. English is 914 words;
+Russian is 802. Cross-checked these disclosures against app source; no microphone
+or unrelated QuietPlease behavior was carried over.
+
+The owner clarified that the repository/tracker is private and supplied
+wardogsslotspot@synebot.com. Replaced the private issue/website URLs in both policy
+and listing languages with this public support/privacy contact. Updated the
+policy date to December 25 and documented mailbox delivery as untested; no email
+or mailbox creation was performed. No public policy site was created.
+
+Preserved the previous kit/materials snapshot, rebuilt the 20-file materials ZIP
+against the unchanged A047B2A1 production MSIX, and created a distinct
+publish/store-upload/WardogsSlotSpot-1.0.0-b9952e5-privacy-20261225.zip.
+The new kit has 29 verified entries, adding plain-text English/Russian policies.
+Manifest explicitly identifies application commit b9952e5 and working-tree
+materials revision, public email and exact file hashes. All seven bundle guard
+regressions passed. The previous C7C30E11 upload ZIP remains unchanged. Reviewed
+both languages, customer-facing private-link removal, Markdown paths and diff.
+Application build/tests were not repeated solely for text changes; no upload,
+publication, signing or install. Latest paths/hashes are in STORE-UPLOAD.md.
+
+Prepared a fresh production MSIX 1.0.0.0 from clean main b9952e5 and a matching
+20-file canonical Store materials ZIP. Root MSIX build/identity/runtime/startup/
+PRI/45 PNG validation and distribution verification passed. Version regression
+checks and all seven archive rejection cases passed. NU1900 remained an offline
+vulnerability-metadata warning. Existing matching-version portable output was
+reused; the user's running app was not replaced or restarted.
+
+Assembled publish/store-upload/WardogsSlotSpot-1.0.0-b9952e5.zip with the exact
+MSIX, materials, both cropped PNGs, terms, README and provenance manifest. Verified
+all 27 ZIP entries, including manifest, against source sizes and SHA-256. The
+canonical materials ZIP remains 20 files; screenshots are added in the outer
+upload kit. Exact paths/hashes and outstanding checks are in
+[STORE-UPLOAD.md](STORE-UPLOAD.md). The older materials ZIP was archived before
+regeneration; its MSIX hash differs from the fresh build. The prior validation
+report is historical. WACK was not rerun and previous warnings remain; last
+application unit checks were 63 classic/68 Store. No upload, signing, install,
+certification, release/tag or publication occurred. Preparation used local
+ignored orchestration helpers; temporary ZIP path normalization was corrected
+before the final inventory/hash check passed.
 
 At the owner's explicit request to crop using code, prepared two Store PNG copies
 from the real captures: crop (928, 526, 704, 432), then exact 2x pixel duplication

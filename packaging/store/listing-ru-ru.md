@@ -67,11 +67,9 @@ WARDOGS; фракция; автовход; свободное место; ути
 Настольная Windows x64, Windows 10 сборки 19041 или новее; отдельно установленная
 WARDOGS. Среда выполнения .NET включена в пакет.
 
-## Ссылки
+## Поддержка
 
-Поддержка: https://github.com/ydanneg/WDAutoJoin/issues
-
-Сайт: https://github.com/ydanneg/WDAutoJoin
+Поддержка и вопросы конфиденциальности: wardogsslotspot@synebot.com
 
 Политика конфиденциальности: вставьте проверенный текст из privacy-policy.md в Partner Center или укажите публичный HTTPS-адрес политики.
 
