@@ -1,4 +1,5 @@
 using System.Security;
+using System.Runtime.InteropServices;
 
 namespace WardogsSlotSpot;
 
@@ -54,38 +55,55 @@ internal sealed class SettingsForm : Form
                 ShowError("save_settings_error", error);
             }
         };
-        startup.CheckedChanged += (_, _) => ToggleStartup();
-        refresh.Tick += (_, _) => RefreshStartup();
-        RefreshStartup();
+        startup.CheckedChanged += async (_, _) => await ToggleStartupAsync();
+        refresh.Tick += async (_, _) => await RefreshStartupAsync();
+        Shown += async (_, _) => await RefreshStartupAsync();
         refresh.Start();
     }
 
-    private void ToggleStartup()
+    private static bool IsStartupError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or SecurityException or COMException;
+
+    private async Task ToggleStartupAsync()
     {
         if (refreshing)
             return;
+        refreshing = true;
+        startup.Enabled = false;
         try
         {
-            Startup.SetEnabled(startup.Checked);
+            await Startup.SetEnabledAsync(startup.Checked);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
+        catch (Exception error) when (IsStartupError(error))
         {
-            ShowError("startup_error", error);
+            if (!IsDisposed)
+                ShowError("startup_error", error);
         }
-        RefreshStartup();
+        finally
+        {
+            refreshing = false;
+        }
+        await RefreshStartupAsync();
     }
 
-    private void RefreshStartup()
+    private async Task RefreshStartupAsync()
     {
+        if (refreshing || IsDisposed)
+            return;
         refreshing = true;
         try
         {
-            startup.Checked = Startup.Enabled();
-            startup.Enabled = true;
+            Startup.Status status = await Startup.GetStatusAsync();
+            if (IsDisposed)
+                return;
+            startup.Checked = status.Enabled;
+            startup.Enabled = status.CanChange;
+            startup.Text = Texts.Get(status.CanChange ? "startup_label" : "startup_managed");
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
+        catch (Exception error) when (IsStartupError(error))
         {
-            startup.Enabled = false;
+            if (!IsDisposed)
+                startup.Enabled = false;
         }
         finally
         {

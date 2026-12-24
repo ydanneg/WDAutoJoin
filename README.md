@@ -91,26 +91,32 @@ may be selected by that initial click.
 
 ## Build on your Windows PC
 
-Install the **.NET 10 SDK**. To build only the 64-bit portable executable, run
-`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1`.
+Install the **.NET 10 SDK**. Root scripts use the same structure as QuietPlease:
 
-To build the MSI too, install the .NET 8 runtime for WiX, then run:
+    ./build.ps1
+    ./build-msix.ps1
+    ./verify-distribution.ps1
 
-```powershell
-dotnet tool install --global wix --version 6.0.2
-wix extension add WixToolset.UI.wixext/6.0.2
-.\build.bat
-```
+The portable EXE is written to publish/win-x64; unsigned Store packages go to
+publish/msix. To build the MSI too, install the .NET 8 runtime for WiX, then run:
 
-The build writes `dist\WardogsSlotSpot.exe` and, when requested, `dist\WardogsSlotSpot.msi`.
-Close any running instance before testing a rebuilt executable. Settings and
-logs are stored in `%APPDATA%\WardogsSlotSpot`. On first launch, the app carries
-over shortcuts and banner position from `%APPDATA%\WDAutoJoin` or, if absent,
-`%APPDATA%\WardogsClicker`. The MSI upgrades existing WDAutoJoin installations.
+    dotnet tool install wix --version 6.0.2 --tool-path .tools/wix
+    ./.tools/wix/wix.exe extension add WixToolset.UI.wixext/6.0.2
+    ./build.ps1 -Msi
+    ./verify-distribution.ps1 -Msi
 
-The build embeds the version from the current Git tag in the executable's Windows
-file and product metadata. Untagged local builds use `0.0.0`. To build a specific
-version locally, run `build.bat v0.0.1`.
+The MSI is written to publish/msi. build.cmd forwards arguments to build.ps1.
+Previous build.bat and scripts/ commands remain supported and copy results to
+their earlier dist/ locations.
+
+Versions come from -Version MAJOR.MINOR.PATCH, the process environment variable
+WARDOGSSLOTSPOT_RELEASE_VERSION, or Directory.Build.props (default 1.0.0).
+Windows file/assembly and Store versions append .0. Git tags do not select
+build versions. See [DISTRIBUTION.md](DISTRIBUTION.md) for limits and commands.
+
+Close a running instance before testing a rebuilt executable. Settings and logs
+use %APPDATA%\WardogsSlotSpot. First launch migrates settings from WDAutoJoin or
+WardogsClicker when available; the MSI retains its existing upgrade identity.
 
 ### Build-time configuration
 
@@ -131,19 +137,37 @@ Durations use milliseconds except `DisappearTimeoutSeconds`; frame counts and
 scheduling intervals must be positive integers. Rebuild after making changes.
 Saved shortcuts and banner positions still take precedence over their defaults.
 
+## Microsoft Store
+
+[Store preparation](packaging/store/README.md) contains the reserved Partner Center
+identity, bilingual listings/privacy drafts and screenshot checklist. The root
+MSIX build uses that identity by default; local test builds use a separate identity:
+
+    ./build-msix.ps1
+    ./build-msix.ps1 -Development
+
+Store builds generate indexed target-size/unplated Windows icons. To snapshot
+the matching listing, policy and artwork materials after a production build:
+
+    ./.github/scripts/build-store-assets.ps1
+
+The ZIP and every included file are bound to the exact MSIX by SHA-256. These
+commands do not submit or publish the app.
+
 ## GitHub releases
 
-Push a new version tag to publish a release:
+Run **Release version** manually in GitHub Actions with a version such as 1.0.0.
+The workflow tests classic/Store configurations, builds and verifies the portable
+EXE, MSI and unsigned MSIX, snapshots the Store materials ZIP, then creates the
+version tag and GitHub release at the checked-out commit. Existing versions are
+rejected. Pushing a tag no longer triggers a release.
 
-```sh
-git tag v0.0.10
-git push origin main
-git push origin v0.0.10
-```
+**Verify main** performs the build/test/package checks for main and pull requests.
+**Build Microsoft Store package** creates a manual workflow artifact without a
+GitHub release. First Store upload and certification remain manual.
 
-The GitHub Actions workflow runs the tests on Windows and publishes the 64-bit
-MSI alongside the portable executable. Both use the version from the tag.
-Tags use `vMAJOR.MINOR.PATCH` (up to `255.255.65535` for Windows Installer).
+See [DISTRIBUTION.md](DISTRIBUTION.md) for the complete process and
+[alignment decisions](docs/PROJECT-STRUCTURE.md) for differences from QuietPlease.
 
 ## Development
 
@@ -153,8 +177,11 @@ The solution contains a .NET 10 WinForms app and an xUnit test project:
 src/WardogsSlotSpot/        Windows tray app, screen capture, and click handling
 tests/WardogsSlotSpot.Tests/ Unit and regression tests
 tests/fixtures/        Original game screenshots
-scripts/build.ps1      Versioned executable and MSI build
+build*.ps1            Versioned EXE/MSI/MSIX builds (root)
 installer/             WiX installer definition
+packaging/             Package manifest and Store materials
+tools/                 Reusable package/signing helpers
+docs/                  Structure comparison and session handoff
 ```
 
 From the repository root on Windows:

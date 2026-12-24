@@ -1,59 +1,89 @@
-name: Release Windows installer
+name: Release version
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: wardogsslotspot-release
   cancel-in-progress: false
 
 jobs:
-  release:
+  build-and-release:
     runs-on: windows-latest
-    timeout-minutes: 20
-    env:
-      RELEASE_TAG: ${{ github.ref_name }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
     defaults:
       run:
         shell: pwsh
+    env:
+      WARDOGSSLOTSPOT_RELEASE_VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate version and release availability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:GITHUB_REF_TYPE -ne 'branch') { throw 'Run a release from a branch, not an existing tag.' }
+          if ([string]::IsNullOrWhiteSpace($env:WARDOGSSLOTSPOT_RELEASE_VERSION)) { throw 'Supply a release version.' }
+          . ./build-version.ps1
+          $parts = $appVersion.Split('.')
+          if ([int]$parts[0] -lt 1 -or [int]$parts[0] -gt 255 -or [int]$parts[1] -gt 255) {
+            throw 'Combined MSI/MSIX releases require major 1..255 and minor 0..255.'
+          }
+          $tag = "v$appVersion"
+          git ls-remote --exit-code --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -eq 0) { throw "Tag $tag already exists." }
+          if ($LASTEXITCODE -ne 2) { throw 'Could not check remote tags.' }
+          $releases = gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not check existing releases.' }
+          if ($tag -in $releases) { throw "Release $tag already exists." }
+          $global:LASTEXITCODE = 0
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
         with:
           dotnet-version: |
             8.0.x
-            10.0.x
-
+            10.0.403
+      - name: Check release version validation
+        run: ./.github/scripts/test-release-version.ps1
+      - name: Test classic build
+        run: dotnet test -c Release
+      - name: Test Store build and startup states
+        run: dotnet test -c Release -p:StoreBuild=true
       - name: Install WiX
         run: |
-          dotnet tool install wix --version 6.0.2 --tool-path build/wix
-          ./build/wix/wix.exe extension add WixToolset.UI.wixext/6.0.2
-          (Resolve-Path build/wix).Path >> $env:GITHUB_PATH
-
-      - name: Run tests
-        run: dotnet test -c Release
-
-      - name: Build versioned executable and MSI
-        run: ./scripts/build.ps1 -Msi -Tag "$env:RELEASE_TAG"
-
-      - name: Verify executable version
-        run: |
-          $expected = $env:RELEASE_TAG.Substring(1)
-          $info = (Get-Item dist/WardogsSlotSpot.exe).VersionInfo
-          if ($info.FileVersion -ne $expected -or $info.ProductVersion -ne $expected) {
-            throw "Executable version does not match release tag $env:RELEASE_TAG"
-          }
-
-      - name: Create release and upload installer and portable executable
+          dotnet tool install wix --version 6.0.2 --tool-path .tools/wix
+          ./.tools/wix/wix.exe extension add WixToolset.UI.wixext/6.0.2
+          (Resolve-Path .tools/wix).Path >> $env:GITHUB_PATH
+      - name: Build portable EXE and MSI
+        run: ./build.ps1 -Msi
+      - name: Build unsigned Store package
+        run: ./build-msix.ps1
+      - name: Verify matching distribution metadata
+        run: ./verify-distribution.ps1 -Msi
+      - name: Snapshot and verify Store materials
+        run: ./.github/scripts/build-store-assets.ps1
+      - name: Test Store bundle integrity guards
+        run: ./.github/scripts/test-store-assets.ps1
+      - name: Publish tagged GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: >-
-          gh release create "$env:RELEASE_TAG" dist/WardogsSlotSpot.msi dist/WardogsSlotSpot.exe
-          --verify-tag --title "WARDOGS SlotSpot $env:RELEASE_TAG" --generate-notes
+        run: |
+          . ./build-version.ps1
+          $tag = "v$appVersion"
+          $files = @(
+            './publish/win-x64/WardogsSlotSpot.exe',
+            './publish/msi/WardogsSlotSpot.msi',
+            "./publish/msix/WardogsSlotSpot-$msixVersion-x64.msix",
+            "./publish/store-assets/WardogsSlotSpot-$appVersion-store-assets.zip"
+          )
+          gh release create $tag @files --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "WARDOGS SlotSpot $tag" --notes-file ./packaging/github-release-notes.md --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish release $tag." }

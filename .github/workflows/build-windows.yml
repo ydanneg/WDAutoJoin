@@ -1,0 +1,47 @@
+name: Verify main
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.403
+      - name: Check release version validation
+        run: ./.github/scripts/test-release-version.ps1
+      - name: Test classic build
+        run: dotnet test -c Release
+      - name: Test Store build and startup states
+        run: dotnet test -c Release -p:StoreBuild=true
+      - name: Install WiX
+        run: |
+          dotnet tool install wix --version 6.0.2 --tool-path .tools/wix
+          ./.tools/wix/wix.exe extension add WixToolset.UI.wixext/6.0.2
+          (Resolve-Path .tools/wix).Path >> $env:GITHUB_PATH
+      - name: Build portable EXE and MSI
+        run: ./build.ps1 -Msi
+      - name: Build unsigned Store package
+        run: ./build-msix.ps1
+      - name: Verify matching distribution metadata
+        run: ./verify-distribution.ps1 -Msi
+      - name: Snapshot and verify Store materials
+        run: ./.github/scripts/build-store-assets.ps1
+      - name: Test Store bundle integrity guards
+        run: ./.github/scripts/test-store-assets.ps1

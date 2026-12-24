@@ -10,3 +10,13 @@ __pycache__/
 [Bb]in/
 [Oo]bj/
 TestResults/
+/packaging/store/identity.local.json
+/publish/
+/.tools/
+/.dotnet-cli/
+/.nuget/
+*.pfx
+*.p12
+*.key
+*.user
+*.suo

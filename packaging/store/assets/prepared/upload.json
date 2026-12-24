@@ -1,0 +1,10 @@
+{
+  "productId": "9NLCTSC4LQ7S",
+  "language": "en-us",
+  "images": [
+    { "imageType": "StoreLogo9x16", "file": "poster-1440x2160.png" },
+    { "imageType": "StoreLogoSquare", "file": "box-2160x2160.png" },
+    { "imageType": "Icon", "file": "app-tile-300x300.png" },
+    { "imageType": "PromotionalArt16x9", "file": "hero-1920x1080.png" }
+  ]
+}

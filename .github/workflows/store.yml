@@ -1,0 +1,55 @@
+name: Build Microsoft Store package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+        type: string
+      development:
+        description: 'Use a separate development identity (cannot be submitted to the Store)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      WARDOGSSLOTSPOT_RELEASE_VERSION: ${{ inputs.version }}
+      STORE_DEVELOPMENT: ${{ inputs.development }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6
+        with:
+          dotnet-version: '10.0.403'
+      - name: Test classic build
+        run: dotnet test -c Release
+      - name: Test Store build and startup states
+        run: dotnet test -c Release -p:StoreBuild=true
+      - name: Build and verify MSIX
+        run: |
+          if ($env:STORE_DEVELOPMENT -eq 'true') {
+            ./build-msix.ps1 -Development
+          } else {
+            ./build-msix.ps1
+            ./.github/scripts/build-store-assets.ps1
+          }
+      - name: Upload unsigned package, summary and Store materials
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: WardogsSlotSpot-Store
+          path: |
+            publish/msix/*.msix
+            publish/msix/*.msix.json
+            publish/store-assets/*.zip
+          if-no-files-found: error

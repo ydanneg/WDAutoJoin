@@ -153,10 +153,30 @@ public sealed class PlatformTests
         disabled[0] = 7;
         Assert.True(Startup.IsEnabled("app.exe", enabled));
         Assert.False(Startup.IsEnabled("app.exe", disabled));
+#if STORE
+        Assert.Null(Startup.InstallerChoice(["--installer-startup=1"]));
+        Assert.Null(Startup.InstallerChoice(["--installer-startup="]));
+        Assert.Throws<InvalidOperationException>(() => Startup.SetEnabled(true));
+#else
         Assert.True(Startup.InstallerChoice(["--installer-startup=1"]));
         Assert.False(Startup.InstallerChoice(["--installer-startup="]));
+#endif
         Assert.Null(Startup.InstallerChoice([]));
     }
+
+#if STORE
+    [Theory]
+    [InlineData(Windows.ApplicationModel.StartupTaskState.Disabled, false, true)]
+    [InlineData(Windows.ApplicationModel.StartupTaskState.Enabled, true, true)]
+    [InlineData(Windows.ApplicationModel.StartupTaskState.DisabledByUser, false, false)]
+    [InlineData(Windows.ApplicationModel.StartupTaskState.DisabledByPolicy, false, false)]
+    [InlineData(Windows.ApplicationModel.StartupTaskState.EnabledByPolicy, true, false)]
+    public void PackagedStartupRespectsUserAndPolicyChoices(
+        Windows.ApplicationModel.StartupTaskState state, bool enabled, bool canChange)
+    {
+        Assert.Equal(new Startup.Status(enabled, canChange), Startup.PackagedStatus(state));
+    }
+#endif
 
     [Fact]
     public void WaitingBannerKeepsItsNativeTopmostStyleWhenShownAgain()

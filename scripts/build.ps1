@@ -1,70 +1,11 @@
-param(
-    [string]$Tag,
-    [switch]$Msi
-)
-
+# Compatibility entry point; canonical builds live at the repository root.
+param([string]$Tag, [switch]$Msi)
 $ErrorActionPreference = 'Stop'
-$PSNativeCommandUseErrorActionPreference = $false
 $root = Split-Path -Parent $PSScriptRoot
-$pattern = '\Av?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z'
-
-function Get-ExactGitTag {
-    # Windows PowerShell 5.1 treats redirected native stderr as an error.
-    $ErrorActionPreference = 'SilentlyContinue'
-    $candidate = & git -C $root describe --tags --exact-match 2>$null
-    if ($LASTEXITCODE -eq 0) {
-        $candidate
-    }
-}
-
-if (-not $PSBoundParameters.ContainsKey('Tag')) {
-    $Tag = '0.0.0'
-    if (Get-Command git -ErrorAction SilentlyContinue) {
-        $localTag = Get-ExactGitTag
-        if ($localTag -cmatch $pattern) {
-            $Tag = $localTag
-        }
-    }
-}
-if ($Tag -cnotmatch $pattern) {
-    throw 'Expected a version tag such as v0.0.1'
-}
-$parts = @($Matches[1], $Matches[2], $Matches[3])
-$limits = if ($Msi) { @(255, 255, 65535) } else { @(65535, 65535, 65535) }
-for ($i = 0; $i -lt $parts.Count; $i++) {
-    $component = 0
-    if (-not [int]::TryParse($parts[$i], [ref]$component) -or $component -gt $limits[$i]) {
-        throw "Version components must not exceed $($limits -join '.')"
-    }
-}
-$version = $parts -join '.'
-
-if ($Msi) {
-    $wix = Get-Command wix -ErrorAction SilentlyContinue
-    if (-not $wix) {
-        throw 'Install WiX and add wix to PATH to build the MSI'
-    }
-}
-
-$publish = Join-Path $root 'build/publish'
+$arguments = @{ Msi = [bool]$Msi }
+if ($PSBoundParameters.ContainsKey('Tag')) { $arguments.Version = $Tag -creplace '^v', '' }
+& (Join-Path $root 'build.ps1') @arguments
 $dist = Join-Path $root 'dist'
-$project = Join-Path $root 'src/WardogsSlotSpot/WardogsSlotSpot.csproj'
-dotnet publish $project -c Release -r win-x64 --self-contained -o $publish `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=embedded `
-    "-p:Version=$version" "-p:FileVersion=$version" "-p:InformationalVersion=$version" `
-    -p:IncludeSourceRevisionInInformationalVersion=false
-if ($LASTEXITCODE -ne 0) {
-    throw 'dotnet publish failed'
-}
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$exe = Join-Path $dist 'WardogsSlotSpot.exe'
-Copy-Item -LiteralPath (Join-Path $publish 'WardogsSlotSpot.exe') -Destination $exe -Force
-
-if ($Msi) {
-    & $wix.Source build -arch x64 -pdbtype none -ext WixToolset.UI.wixext/6.0.2 `
-        -d "Version=$version" -d "Executable=$exe" -o (Join-Path $dist 'WardogsSlotSpot.msi') `
-        (Join-Path $root 'installer/WardogsSlotSpot.wxs') (Join-Path $root 'installer/setup-ui.wxs')
-    if ($LASTEXITCODE -ne 0) {
-        throw 'WiX build failed'
-    }
-}
+Copy-Item -LiteralPath (Join-Path $root 'publish/win-x64/WardogsSlotSpot.exe') -Destination $dist -Force
+if ($Msi) { Copy-Item -LiteralPath (Join-Path $root 'publish/msi/WardogsSlotSpot.msi') -Destination $dist -Force }

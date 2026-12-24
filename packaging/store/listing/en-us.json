@@ -1,0 +1,12 @@
+{
+  "productId": "9NLCTSC4LQ7S",
+  "language": "en-us",
+  "features": [
+    "Select a faction with a configurable modifier and left-click",
+    "Automatically click the selected card when it becomes available",
+    "See waiting status and click-attempt count in a movable colored overlay",
+    "Pause automatically when the game loses focus; stop with a shortcut or tray menu",
+    "Use English or Russian UI based on the Windows display language",
+    "Choose whether to launch the utility at Windows sign-in"
+  ]
+}
