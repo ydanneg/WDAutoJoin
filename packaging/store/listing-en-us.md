@@ -6,17 +6,19 @@ WARDOGS SlotSpot
 
 ## Short description
 
-Watch your chosen WARDOGS faction and automatically click when a slot opens.
+WARDOGS SlotSpot watches for a free slot and clicks your chosen faction automatically.
 
 ## Description
 
-WARDOGS SlotSpot is a Windows tray utility for the WARDOGS faction-selection
-screen. Choose a faction card once, then let the app watch for an opening and
-send a mouse click when that card becomes available.
+WARDOGS SlotSpot takes care of watching for a free slot in your preferred WARDOGS
+faction. Once you select a faction, all you need to do is wait: the app monitors
+the card and automatically clicks it when a slot opens. There is no need to keep
+checking availability or clicking manually.
 
 Hold Ctrl+Alt and left-click inside the desired card to start. A colored banner
 and tray icon show the selected faction and current status. Drag the banner to
-place it where you want. Stop monitoring with Ctrl+Alt+F10 or from the tray menu.
+place it where you want. To stop monitoring, hold Ctrl+Alt and left-click outside
+the cards within the game window, press Ctrl+Alt+F10, or use the tray menu.
 The selection and stop shortcuts can be changed in Settings.
 
 Monitoring pauses when you switch to another application. The app runs in the
@@ -41,7 +43,7 @@ developers or publisher of WARDOGS.
 - Select a faction with a configurable modifier and left-click.
 - Automatically click the selected card when it becomes available.
 - See waiting status and click-attempt count in a movable colored overlay.
-- Pause automatically when the game loses focus; stop with a shortcut or tray menu.
+- Pause automatically when the game loses focus; stop with a modifier-click outside the cards, a shortcut or the tray menu.
 - Use English or Russian UI based on the Windows display language.
 - Choose whether to launch the utility at Windows sign-in.
 

@@ -35,8 +35,10 @@ modify game files, or use a network service.
 5. When the card is available, observe an automatic click attempt and an updated
    attempt counter. Successful joining depends on the game and available slots.
 6. Switch away from the game: monitoring pauses and the banner hides. Return to
-   the game to resume. Press **Ctrl+Alt+F10** to stop. Changing window size also
-   stops monitoring. Opening the utility's Settings stops monitoring.
+   the game to resume. To stop, hold **Ctrl+Alt** and left-click outside the cards
+   within the game window, press **Ctrl+Alt+F10**, or select **Stop** in the tray
+   menu. Changing window size also stops monitoring. Opening the utility's
+   Settings stops monitoring.
 7. Drag the status banner during monitoring to change its saved position.
 8. Enable sign-in startup from Settings. Disable it in Windows **Apps → Startup**
    and confirm the app does not override the Windows choice. A disabled control

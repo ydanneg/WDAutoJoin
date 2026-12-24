@@ -77,7 +77,8 @@ and hides the banner. The selected card is remembered without a timeout while
 paused; no clicks are sent until you return to the game. Returning uses the first
 fresh available frame and gives missing cards a new ten-second timeout.
 Monitoring stops if the game window closes or changes size.
-**Ctrl+Alt+F10** or the tray's Stop item stops it manually.
+To stop manually, hold **Ctrl+Alt and left-click outside the cards within the game
+window**, press **Ctrl+Alt+F10**, or use the tray's Stop item.
 Select a card again to restart. The tray settings let you change the modifier
 and stop shortcut. Keep the game visible and active for automatic clicking.
 

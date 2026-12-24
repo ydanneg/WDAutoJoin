@@ -4,6 +4,16 @@ Last updated: December 24, 2026.
 
 ## Latest work
 
+Revised English/Russian Store descriptions to emphasize automatic monitoring and
+click attempts after a single faction selection, without constant manual checking.
+Documented Ctrl+Alt+left-click outside the cards within the game window as another
+way to stop, alongside the stop shortcut and tray menu. Synchronized feature JSON,
+README and certification notes. Confirmed the existing selection path stops the
+current monitor before attempting card detection; application code is unchanged.
+Reviewed the diff, Markdown links/paths and JSON feature consistency/lengths.
+No application rebuild or release-bundle regeneration was needed for these text
+edits; existing generated archives retain their original listing snapshot.
+
 Aligned build/distribution structure with the user's QuietPlease repository,
 whose clean local checkout matched remote HEAD
 05d2111fe7c00d38464fad680274ab22e1b1c46a. QuietPlease was not modified.
