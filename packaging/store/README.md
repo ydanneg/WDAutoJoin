@@ -92,4 +92,6 @@ startup; this package does not uninstall the older application.
 
 See [current handoff](../../docs/HANDOFF.md) for actual checks and
 [initial validation snapshot](validation.md) for the earlier build record.
+The [current package validation report](../../docs/STORE-VALIDATION.md) records
+the rebuilt artifacts, installed-package lifecycle checks and WACK findings.
 MakeAppx, unit tests and structural checks do not replace WACK or in-game testing.

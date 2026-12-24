@@ -4,6 +4,40 @@ Last updated: December 24, 2026.
 
 ## Latest work
 
+Updated both privacy policies to disclose locally saved click-delay ranges.
+Rebuilt production/development MSIX 1.0.0.0 and the matching 20-file Store ZIP;
+distribution, version and bundle-integrity regression checks passed. Exact
+artifact hashes and validation evidence are in [STORE-VALIDATION.md](STORE-VALIDATION.md).
+Production/development EXE and DLL payloads match; only manifest/block map/PRI differ.
+
+Installed a signed development copy with a one-day non-exportable test
+certificate. CurrentUser trust was insufficient (0x800B0109) and was removed;
+the owner authorized UAC, then the certificate was trusted in LocalMachine
+TrustedPeople. Installation, Start registration, removal/reinstallation and
+packaged launch passed. Original classic settings remained unchanged.
+WACK 10.0.26100.9457 completed: overall WARNING, 22 PASS, one optional
+Blocked executables FAIL and one required DPI WARNING. The installed running
+process was separately confirmed PerMonitorV2 through the Windows DPI API.
+No WACK result was suppressed or rewritten; diagnostics remain ignored locally.
+
+The owner selected a faction in the real game and confirmed the overlay.
+Read-only window diagnostics confirmed focus-pause/resume and Ctrl+Alt+F10 stop.
+Installed Settings showed the correct four ranges; saving reaction 0–181 was
+confirmed on disk. This host writes Store settings to the shared classic
+APPDATA path, so both privacy texts now disclose possible shared storage.
+The exact original settings file was restored and its SHA-256 verified.
+
+StartupTask toggling passed (0→2→0). Disabling only the development entry in
+Windows Startup Apps set State=1 and disabled the app's checkbox with the Windows
+management explanation. Enabling in Windows restored app control; the task was
+returned to disabled before removal. The existing classic startup entry was not
+changed. Removed the test package, LocalMachine/User TrustedPeople trust, and
+the CurrentUser signing certificate/private key. Cleanup was verified.
+WACK warnings remain documented, and a real automatic click/join on an opening,
+post-sign-in startup, policy enforcement, clean-machine tests and visual settings
+reload after restart remain unconfirmed. Updated/revalidated the matching Store
+ZIP after the shared-storage disclosure; see the report for the final hashes.
+
 Added the Russian [click timing guide](CLICK-TIMING.md) and linked it from README.
 Documented all four default lower/upper bounds, preservation of earlier lower
 values, inclusive per-attempt random sampling, fixed-delay behavior, limits,

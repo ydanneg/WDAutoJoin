@@ -22,15 +22,17 @@ the application and remove its input hooks.
 
 ## Locally stored information
 
-The application saves your shortcut choices and banner position in
-`settings.json`. It can copy these settings from earlier WDAutoJoin or
+The application saves your shortcut choices, banner position and click-delay
+ranges (before clicking, button hold, cursor return and retry) in `settings.json`.
+It can copy these settings from earlier WDAutoJoin or
 WardogsClicker installations. Errors can be written to `wardogsslotspot.log`;
 exception details may contain local file paths and technical environment details.
 The app does not upload these files automatically.
 
 The classic version uses `%APPDATA%\WardogsSlotSpot`. Windows may redirect these
 files to the application's per-user package storage for the Microsoft Store
-version. Windows also stores your sign-in startup preference when you choose to
+version. Where Windows does not redirect this location, the Store and classic
+versions may share the same settings and logs. Windows also stores your sign-in startup preference when you choose to
 enable or disable that feature.
 
 You can remove the app's settings and logs from local storage after closing it.
